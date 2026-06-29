@@ -1,2 +1,2 @@
-# Sodam_backend
-소담 - 소중한 시간을 담다
+# Moa_backend
+모아 - "오늘 하루를 모으다"
