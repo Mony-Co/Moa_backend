@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: moa-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/moa}
+    username: ${DB_USERNAME:moa}
+    password: ${DB_PASSWORD:moa-local-password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+moa:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:8081}
