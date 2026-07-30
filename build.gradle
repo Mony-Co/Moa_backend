@@ -42,3 +42,19 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+def localEnvironment = new Properties()
+def localEnvironmentFile = file('.env')
+
+if (localEnvironmentFile.exists()) {
+	localEnvironmentFile.withInputStream { stream ->
+		localEnvironment.load(stream)
+	}
+}
+
+tasks.named('bootRun') {
+	environment localEnvironment.collectEntries { key, value ->
+		[(key.toString()): value.toString()]
+	}
+	jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}

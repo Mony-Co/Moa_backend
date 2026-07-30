@@ -1,8 +1,10 @@
 spring:
   application:
     name: moa-backend
+  config:
+    import: optional:file:.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/moa}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/moa}
     username: ${DB_USERNAME:moa}
     password: ${DB_PASSWORD:moa-local-password}
   jpa:
@@ -21,6 +23,10 @@ server:
   error:
     include-message: never
     include-stacktrace: never
+
+logging:
+  charset:
+    console: UTF-8
 
 management:
   endpoints:
