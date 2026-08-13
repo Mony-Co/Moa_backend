@@ -27,6 +27,13 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 - Actuator: `GET http://localhost:8080/actuator/health`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 
+### 개발용 개인 피드 데이터
+
+`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 오늘을 포함한 최근 7일의 개인 기록 3건을 PostgreSQL에 생성합니다.
+
+- 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+- 이 API는 `local` 프로필에서만 인증 없이 열립니다. 운영 프로필에서는 노출되지 않으며, 카카오 로그인과 JWT 구현 뒤 현재 인증 사용자 기준 API로 교체합니다.
+
 ## 테스트
 
 ```powershell
@@ -43,5 +50,6 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 - OpenAPI/Swagger
 - MVP 도메인의 초기 데이터베이스 스키마
 - 그룹 최대 5명 정책
+- 로컬 프로필의 개인 피드 조회 API와 가상 기록 데이터
 
 카카오 인가 코드 교환, JWT 발급·갱신, 파일 업로드와 각 도메인 CRUD는 이후 구현합니다.
