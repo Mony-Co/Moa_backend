@@ -1,0 +1,4 @@
+interface:
+  display_name: "Moa 백엔드 커밋 메시지 추천"
+  short_description: "백엔드 변경을 쉬운 말로 정확하게 추천합니다."
+  default_prompt: "$suggest-commit-message 지금 Moa 백엔드에서 바뀐 내용을 쉽게 커밋 메시지로 추천해줘."
