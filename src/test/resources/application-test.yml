@@ -6,9 +6,7 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: validate
-  flyway:
-    enabled: true
+      ddl-auto: create-drop
 
 logging:
   level:

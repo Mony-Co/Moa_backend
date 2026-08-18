@@ -1,0 +1,4 @@
+interface:
+  display_name: "JPA 조회 API 설계"
+  short_description: "조회 복잡도에 맞는 JPA API와 쿼리를 설계합니다."
+  default_prompt: "$design-jpa-query-api 이 JPA 조회 API를 설계해줘."
