@@ -29,9 +29,12 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 
 ### 개발용 개인 피드 데이터
 
-`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 오늘을 포함한 최근 7일의 개인 기록 3건을 PostgreSQL에 생성합니다.
+`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 오늘 날짜의 개인 기록 2건을 PostgreSQL에 생성합니다.
 
 - 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+- 대표 감정 지정 API: `PUT http://localhost:8080/api/v1/personal-feed/posts/{postId}/representative-emotion`
+- 대표 감정을 지정하면 해당 게시글의 기록 날짜에 대한 기존 대표 감정이 교체되며, 피드 응답의 각 게시글에는 `representative` 여부가 포함됩니다.
+- 조회 기간에 개인 기록이 없으면 응답의 `data.emptyMessage`에 `해당 날짜에 작성된 감정 조각이 없어요`를 제공합니다.
 - 이 API는 `local` 프로필에서만 인증 없이 열립니다. 운영 프로필에서는 노출되지 않으며, 카카오 로그인과 JWT 구현 뒤 현재 인증 사용자 기준 API로 교체합니다.
 
 ## 테스트

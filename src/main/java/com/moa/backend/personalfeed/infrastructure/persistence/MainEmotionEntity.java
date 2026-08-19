@@ -42,6 +42,28 @@ public class MainEmotionEntity {
     protected MainEmotionEntity() {
     }
 
+    private MainEmotionEntity(
+            AppUserEntity user,
+            PostEntity post,
+            LocalDate date
+    ) {
+        this.user = user;
+        this.post = post;
+        this.date = date;
+    }
+
+    public static MainEmotionEntity create(
+            AppUserEntity user,
+            PostEntity post,
+            LocalDate date
+    ) {
+        return new MainEmotionEntity(user, post, date);
+    }
+
+    public void changeSelectedPost(PostEntity post) {
+        this.post = post;
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
@@ -52,5 +74,17 @@ public class MainEmotionEntity {
     @PreUpdate
     void preUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public PostEntity getPost() {
+        return post;
+    }
+
+    public LocalDate getDate() {
+        return date;
     }
 }

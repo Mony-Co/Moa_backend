@@ -23,12 +23,12 @@
 
 기본 흐름은 `interfaces → application → domain`이며, infrastructure는 domain repository interface 또는 application이 필요로 하는 기술 구현을 제공한다. 기존 프로젝트의 패키지 규칙이 있으면 그것을 우선한다.
 
-| 계층 | 책임 | 두지 말아야 할 것 |
-| --- | --- | --- |
-| Domain | 업무 개념, 상태, 불변 조건, 행동, domain repository interface, domain exception | HTTP, Spring MVC, MyBatis, SQL, DB record, 외부 API DTO |
-| Application | 유스케이스, aggregate 조회/행동 호출/저장, 권한 흐름 조정, 트랜잭션 | 핵심 업무 판단의 중복, HTTP·SQL·외부 통신 상세 |
-| Interfaces | HTTP 입력 검증, 인증 사용자 추출, application 호출, HTTP 응답 | mapper/repository 직접 호출, SQL, 핵심 상태 변경 |
-| Infrastructure | repository 구현, mapper/SQL, 변환, 외부 client와 integration service | 기술 객체를 domain에 노출 |
+| 계층           | 책임                                                                            | 두지 말아야 할 것                                       |
+| -------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Domain         | 업무 개념, 상태, 불변 조건, 행동, domain repository interface, domain exception | HTTP, Spring MVC, MyBatis, SQL, DB record, 외부 API DTO |
+| Application    | 유스케이스, aggregate 조회/행동 호출/저장, 권한 흐름 조정, 트랜잭션             | 핵심 업무 판단의 중복, HTTP·SQL·외부 통신 상세          |
+| Interfaces     | HTTP 입력 검증, 인증 사용자 추출, application 호출, HTTP 응답                   | mapper/repository 직접 호출, SQL, 핵심 상태 변경        |
+| Infrastructure | repository 구현, mapper/SQL, 변환, 외부 client와 integration service            | 기술 객체를 domain에 노출                               |
 
 Domain 객체는 특별한 근거 없이 `@Component`, `@Service`, `@Repository`, `@RestController`, `@Mapper`를 붙이지 않는 순수 Java 객체로 유지한다.
 
@@ -71,7 +71,7 @@ public void submit(UserId submitterId, LocalDateTime submittedAt) {
 }
 ```
 
-`setStatus`, `setSubmitterId`처럼 public setter로 상태 전이를 조합하지 않는다. 단, 단순 데이터성 entity에 억지로 행동 메서드를 늘리지 않는다.
+`setStatus`, `setSubmitterId`처럼 public ser로 상태 전이를 조합하지 않는다. 단, 단순 데이터성 entity에 억지로 행동 메서드를 늘리지 않는다.
 
 Value Object는 `Money`, `Period`, `Email`, `CasNumber`, 의미 있는 ID처럼 값 자체로 의미가 정해지고 검증 또는 타입 안전성이 필요한 경우에만 만든다. 불변으로 두고 생성 시 검증하며 값 기반 동등성을 제공한다. 모든 문자열·숫자를 value object로 바꾸지 않는다.
 

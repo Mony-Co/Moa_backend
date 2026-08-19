@@ -7,6 +7,7 @@ import java.util.List;
 public record PersonalFeedResult(
         LocalDate startDate,
         LocalDate endDate,
+        String emptyMessage,
         List<Post> posts
 ) {
 
@@ -20,8 +21,9 @@ public record PersonalFeedResult(
             String photoUrl,
             List<String> tags,
             LocalDate recordDate,
-            Instant createdAt
-    ) {
+            Instant createdAt,
+            boolean representative
+        ) {
     }
 
     public record Author(Long id, String nickname, String profileImageUrl) {

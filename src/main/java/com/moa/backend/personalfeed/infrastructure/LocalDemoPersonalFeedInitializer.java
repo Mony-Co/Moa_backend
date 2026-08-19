@@ -42,7 +42,11 @@ public class LocalDemoPersonalFeedInitializer implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         AppUserEntity user = upsertDemoUser();
-        deletePreviousDemoPosts(user);
+        if (!postJpaRepository
+                .findByUserIdAndContentStartingWith(user.getId(), "[개발용]")
+                .isEmpty()) {
+            return;
+        }
 
         LocalDate today = LocalDate.now();
         PostEntity joyPost = insertPost(
@@ -57,17 +61,9 @@ public class LocalDemoPersonalFeedInitializer implements ApplicationRunner {
                 user,
                 "평온",
                 "[개발용] 잠깐 쉬어가며 차 한 잔을 마셨다. 복잡했던 마음이 조금 정리됐다.",
-                today.minusDays(2)
+                today
         );
         addTags(user, calmPost, List.of("휴식", "마음"));
-
-        PostEntity tiredPost = insertPost(
-                user,
-                "피곤",
-                "[개발용] 할 일이 많았지만 필요한 것부터 하나씩 마무리했다.",
-                today.minusDays(5)
-        );
-        addTags(user, tiredPost, List.of("기록", "하루"));
     }
 
     private AppUserEntity upsertDemoUser() {
@@ -79,13 +75,6 @@ public class LocalDemoPersonalFeedInitializer implements ApplicationRunner {
                 .orElseGet(() -> appUserJpaRepository.save(
                         AppUserEntity.createDemoUser(DEMO_KAKAO_ID, "개발용 은정")
                 ));
-    }
-
-    private void deletePreviousDemoPosts(AppUserEntity user) {
-        List<PostEntity> previousPosts = postJpaRepository
-                .findByUserIdAndContentStartingWith(user.getId(), "[개발용]");
-        previousPosts.forEach(PostEntity::removeAllTags);
-        postJpaRepository.deleteAll(previousPosts);
     }
 
     private PostEntity insertPost(

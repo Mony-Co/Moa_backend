@@ -32,6 +32,10 @@ public class LocalSecurityConfig {
                                 "/swagger-ui/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/personal-feed").permitAll()
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/personal-feed/posts/*/representative-emotion"
+                        ).permitAll()
                         .anyRequest().authenticated());
 
         return http.build();
