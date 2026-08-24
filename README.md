@@ -29,7 +29,7 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 
 ### 개발용 개인 피드 데이터
 
-`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 오늘 날짜의 개인 기록 2건을 PostgreSQL에 생성합니다.
+`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 최근 7일 안의 여러 날짜·감정으로 구성된 개인 기록을 PostgreSQL에 생성합니다. 기존 개발용 기록은 유지하고, 누락된 개발용 기록만 추가합니다.
 
 - 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - 대표 감정 지정 API: `PUT http://localhost:8080/api/v1/personal-feed/posts/{postId}/representative-emotion`

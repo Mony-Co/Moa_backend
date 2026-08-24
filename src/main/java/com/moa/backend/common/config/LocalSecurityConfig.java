@@ -36,6 +36,10 @@ public class LocalSecurityConfig {
                                 HttpMethod.PUT,
                                 "/api/v1/personal-feed/posts/*/representative-emotion"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/personal-feed/posts/*/representative-emotion"
+                        ).permitAll()
                         .anyRequest().authenticated());
 
         return http.build();

@@ -52,6 +52,27 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     }
 
     @Test
+    void providesDemoPostsForSeveralDatesWithDifferentEmotions() {
+        LocalDate today = LocalDate.now();
+
+        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(
+                today.minusDays(5),
+                today
+        );
+
+        assertThat(result.posts())
+                .extracting(PersonalFeedResult.Post::recordDate)
+                .contains(today, today.minusDays(1), today.minusDays(3), today.minusDays(5));
+        assertThat(result.posts())
+                .extracting(PersonalFeedResult.Post::emotionCode)
+                .contains("기쁨", "평온", "불안", "슬픔", "화남");
+        assertThat(result.posts())
+                .filteredOn(post -> post.recordDate().equals(today.minusDays(3)))
+                .extracting(PersonalFeedResult.Post::emotionCode)
+                .containsExactlyInAnyOrder("슬픔", "슬픔");
+    }
+
+    @Test
     void returnsAnEmptyFeedMessageWhenNoPostsExistForTheRequestedDate() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
 

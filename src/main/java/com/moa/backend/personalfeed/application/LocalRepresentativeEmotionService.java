@@ -52,4 +52,18 @@ public class LocalRepresentativeEmotionService {
                 savedMainEmotion.getPost().getId()
         );
     }
+
+    @Transactional
+    public void clearRepresentativeEmotion(Long postId) {
+        PostEntity post = postJpaRepository
+                .findPersonalPostByIdAndUserKakaoId(postId, DEMO_KAKAO_ID)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        LocalDate recordDate = post.getCreatedAt()
+                .atZone(ZoneOffset.UTC)
+                .toLocalDate();
+
+        mainEmotionJpaRepository.findByUserIdAndDate(post.getUser().getId(), recordDate)
+                .filter(mainEmotion -> mainEmotion.getPost().getId().equals(postId))
+                .ifPresent(mainEmotionJpaRepository::delete);
+    }
 }

@@ -2,6 +2,7 @@ package com.moa.backend.personalfeed.api;
 
 import com.moa.backend.common.api.ApiResponse;
 import com.moa.backend.personalfeed.application.LocalPersonalFeedQueryService;
+import com.moa.backend.personalfeed.application.LocalPersonalPostManagementService;
 import com.moa.backend.personalfeed.application.LocalRepresentativeEmotionService;
 import com.moa.backend.personalfeed.application.PersonalFeedResult;
 import com.moa.backend.personalfeed.application.RepresentativeEmotionResult;
@@ -14,6 +15,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import jakarta.validation.Valid;
 
 @RestController
 @Profile("local")
@@ -21,13 +26,16 @@ import org.springframework.web.bind.annotation.PutMapping;
 public class LocalPersonalFeedController {
     private final LocalPersonalFeedQueryService localPersonalFeedQueryService;
     private final LocalRepresentativeEmotionService localRepresentativeEmotionService;
+    private final LocalPersonalPostManagementService localPersonalPostManagementService;
 
     public LocalPersonalFeedController(
             LocalPersonalFeedQueryService localPersonalFeedQueryService,
-            LocalRepresentativeEmotionService localRepresentativeEmotionService
+            LocalRepresentativeEmotionService localRepresentativeEmotionService,
+            LocalPersonalPostManagementService localPersonalPostManagementService
     ) {
         this.localPersonalFeedQueryService = localPersonalFeedQueryService;
         this.localRepresentativeEmotionService = localRepresentativeEmotionService;
+        this.localPersonalPostManagementService = localPersonalPostManagementService;
     }
 
     @GetMapping
@@ -49,5 +57,32 @@ public class LocalPersonalFeedController {
         return ApiResponse.success(
                 localRepresentativeEmotionService.selectRepresentativeEmotion(postId)
         );
+    }
+
+    @DeleteMapping("/posts/{postId}/representative-emotion")
+    ApiResponse<Void> clearRepresentativeEmotion(@PathVariable Long postId) {
+        localRepresentativeEmotionService.clearRepresentativeEmotion(postId);
+        return ApiResponse.success(null);
+    }
+
+    @PatchMapping("/posts/{postId}")
+    ApiResponse<Void> updatePersonalPost(
+            @PathVariable Long postId,
+            @Valid @RequestBody UpdatePersonalPostRequest request
+    ) {
+        localPersonalPostManagementService.updatePersonalPost(
+                postId,
+                request.emotionCode(),
+                request.content(),
+                request.tags(),
+                request.photoUrl()
+        );
+        return ApiResponse.success(null);
+    }
+
+    @DeleteMapping("/posts/{postId}")
+    ApiResponse<Void> deletePersonalPost(@PathVariable Long postId) {
+        localPersonalPostManagementService.delete(postId);
+        return ApiResponse.success(null);
     }
 }

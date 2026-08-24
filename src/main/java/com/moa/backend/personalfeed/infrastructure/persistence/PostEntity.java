@@ -92,6 +92,14 @@ public class PostEntity {
         tags.clear();
     }
 
+    public void updateContent(String content) {
+        this.content = content;
+    }
+
+    public void updatePhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();

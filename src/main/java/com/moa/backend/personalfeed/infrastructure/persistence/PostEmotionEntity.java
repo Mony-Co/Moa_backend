@@ -46,6 +46,10 @@ public class PostEmotionEntity {
         return new PostEmotionEntity(post, emotionName);
     }
 
+    public void changeEmotionName(String emotionName) {
+        this.emotionName = emotionName;
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
