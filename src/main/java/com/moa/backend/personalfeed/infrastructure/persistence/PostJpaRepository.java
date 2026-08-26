@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
     @EntityGraph(attributePaths = {"user", "emotions", "tags"})
@@ -18,7 +19,11 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
                and p.createdAt < :endExclusive
              order by p.createdAt desc, p.id desc
             """)
-    List<PostEntity> findPersonalFeed(String kakaoId, Instant startAt, Instant endExclusive);
+    List<PostEntity> findPersonalFeed(
+            @Param("kakaoId") String kakaoId,
+            @Param("startAt") Instant startAt,
+            @Param("endExclusive") Instant endExclusive
+    );
 
     @EntityGraph(attributePaths = {"user", "emotions"})
     @Query("""
@@ -29,8 +34,8 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
                and p.theme = PERSONAL
             """)
     Optional<PostEntity> findPersonalPostByIdAndUserKakaoId(
-            Long postId,
-            String kakaoId
+            @Param("postId") Long postId,
+            @Param("kakaoId") String kakaoId
     );
 
     @EntityGraph(attributePaths = "tags")

@@ -10,7 +10,7 @@ class MainEmotionEntityTest {
 
     @Test
     void changesTheSelectedPostWithoutChangingItsRecordDate() {
-        AppUserEntity user = AppUserEntity.createDemoUser("test-user", "테스트 사용자");
+        AppUserEntity user = AppUserEntity.create("test-user", "테스트 사용자");
         LocalDate recordDate = LocalDate.of(2026, 8, 19);
         PostEntity firstPost = PostEntity.createPersonal(
                 user,

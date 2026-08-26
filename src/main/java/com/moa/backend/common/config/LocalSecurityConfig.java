@@ -5,7 +5,6 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,23 +23,7 @@ public class LocalSecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(
-                                "/api/v1/system/health",
-                                "/actuator/health",
-                                "/v3/api-docs/**",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/personal-feed").permitAll()
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/v1/personal-feed/posts/*/representative-emotion"
-                        ).permitAll()
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/v1/personal-feed/posts/*/representative-emotion"
-                        ).permitAll()
-                        .anyRequest().authenticated());
+                        .anyRequest().permitAll());
 
         return http.build();
     }

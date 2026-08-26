@@ -17,72 +17,77 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 
 @RestController
 @Profile("local")
 @RequestMapping("/api/v1/personal-feed")
 public class LocalPersonalFeedController {
-    private final LocalPersonalFeedQueryService localPersonalFeedQueryService;
-    private final LocalRepresentativeEmotionService localRepresentativeEmotionService;
-    private final LocalPersonalPostManagementService localPersonalPostManagementService;
+        private final LocalPersonalFeedQueryService localPersonalFeedQueryService;
+        private final LocalRepresentativeEmotionService localRepresentativeEmotionService;
+        private final LocalPersonalPostManagementService localPersonalPostManagementService;
 
-    public LocalPersonalFeedController(
-            LocalPersonalFeedQueryService localPersonalFeedQueryService,
-            LocalRepresentativeEmotionService localRepresentativeEmotionService,
-            LocalPersonalPostManagementService localPersonalPostManagementService
-    ) {
-        this.localPersonalFeedQueryService = localPersonalFeedQueryService;
-        this.localRepresentativeEmotionService = localRepresentativeEmotionService;
-        this.localPersonalPostManagementService = localPersonalPostManagementService;
-    }
+        public LocalPersonalFeedController(
+                        LocalPersonalFeedQueryService localPersonalFeedQueryService,
+                        LocalRepresentativeEmotionService localRepresentativeEmotionService,
+                        LocalPersonalPostManagementService localPersonalPostManagementService) {
+                this.localPersonalFeedQueryService = localPersonalFeedQueryService;
+                this.localRepresentativeEmotionService = localRepresentativeEmotionService;
+                this.localPersonalPostManagementService = localPersonalPostManagementService;
+        }
 
-    @GetMapping
-    ApiResponse<PersonalFeedResult> getPersonalFeed(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate startDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate endDate
-    ) {
-        return ApiResponse.success(
-                localPersonalFeedQueryService.getPersonalFeed(startDate, endDate)
-        );
-    }
+        @GetMapping
+        ApiResponse<PersonalFeedResult> getPersonalFeed(
+                        @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+                        @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+                return ApiResponse.success(
+                                localPersonalFeedQueryService.getPersonalFeed(startDate, endDate));
+        }
 
-    @PutMapping("/posts/{postId}/representative-emotion")
-    ApiResponse<RepresentativeEmotionResult> selectRepresentativeEmotion(
-            @PathVariable Long postId
-    ) {
-        return ApiResponse.success(
-                localRepresentativeEmotionService.selectRepresentativeEmotion(postId)
-        );
-    }
+        @PutMapping("/posts/{postId}/representative-emotion")
+        ApiResponse<RepresentativeEmotionResult> selectRepresentativeEmotion(
+                        @PathVariable("postId") Long postId) {
+                return ApiResponse.success(
+                                localRepresentativeEmotionService.selectRepresentativeEmotion(postId));
+        }
 
-    @DeleteMapping("/posts/{postId}/representative-emotion")
-    ApiResponse<Void> clearRepresentativeEmotion(@PathVariable Long postId) {
-        localRepresentativeEmotionService.clearRepresentativeEmotion(postId);
-        return ApiResponse.success(null);
-    }
+        @DeleteMapping("/posts/{postId}/representative-emotion")
+        ApiResponse<Void> clearRepresentativeEmotion(@PathVariable("postId") Long postId) {
+                localRepresentativeEmotionService.clearRepresentativeEmotion(postId);
+                return ApiResponse.success(null);
+        }
 
-    @PatchMapping("/posts/{postId}")
-    ApiResponse<Void> updatePersonalPost(
-            @PathVariable Long postId,
-            @Valid @RequestBody UpdatePersonalPostRequest request
-    ) {
-        localPersonalPostManagementService.updatePersonalPost(
-                postId,
-                request.emotionCode(),
-                request.content(),
-                request.tags(),
-                request.photoUrl()
-        );
-        return ApiResponse.success(null);
-    }
+        @PostMapping("/posts")
+        @ResponseStatus(HttpStatus.CREATED)
+        ApiResponse<Long> createPersonalPost(
+                        @Valid @RequestBody CreatePersonalPostRequest request) {
+                return ApiResponse.success(localPersonalPostManagementService.createPersonalPost(
+                                request.emotionCode(),
+                                request.content(),
+                                request.tags(),
+                                request.photoUrl()));
+        }
 
-    @DeleteMapping("/posts/{postId}")
-    ApiResponse<Void> deletePersonalPost(@PathVariable Long postId) {
-        localPersonalPostManagementService.delete(postId);
-        return ApiResponse.success(null);
-    }
+        @PatchMapping("/posts/{postId}")
+        ApiResponse<Void> updatePersonalPost(
+                        @PathVariable("postId") Long postId,
+                        @Valid @RequestBody UpdatePersonalPostRequest request) {
+                localPersonalPostManagementService.updatePersonalPost(
+                                postId,
+                                request.emotionCode(),
+                                request.content(),
+                                request.tags(),
+                                request.photoUrl());
+                return ApiResponse.success(null);
+        }
+
+        @DeleteMapping("/posts/{postId}")
+        ApiResponse<Void> deletePersonalPost(@PathVariable("postId") Long postId) {
+                localPersonalPostManagementService.delete(postId);
+                return ApiResponse.success(null);
+        }
 }

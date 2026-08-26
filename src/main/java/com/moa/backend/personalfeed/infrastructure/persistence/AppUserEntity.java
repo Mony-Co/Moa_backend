@@ -46,13 +46,8 @@ public class AppUserEntity {
         this.theme = ThemeType.PERSONAL;
     }
 
-    public static AppUserEntity createDemoUser(String kakaoId, String nickname) {
+    public static AppUserEntity create(String kakaoId, String nickname) {
         return new AppUserEntity(kakaoId, nickname);
-    }
-
-    public void updateDemoProfile(String nickname) {
-        this.nickname = nickname;
-        this.theme = ThemeType.PERSONAL;
     }
 
     @PrePersist

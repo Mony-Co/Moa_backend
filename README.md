@@ -27,9 +27,9 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 - Actuator: `GET http://localhost:8080/actuator/health`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 
-### 개발용 개인 피드 데이터
+### 로컬 개인 피드 API
 
-`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 이 프로필은 가상 사용자와 최근 7일 안의 여러 날짜·감정으로 구성된 개인 기록을 PostgreSQL에 생성합니다. 기존 개발용 기록은 유지하고, 누락된 개발용 기록만 추가합니다.
+`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 로컬 실행 시 사용자·게시글·감정·태그 등의 임시 데이터는 자동으로 만들지 않습니다.
 
 - 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - 대표 감정 지정 API: `PUT http://localhost:8080/api/v1/personal-feed/posts/{postId}/representative-emotion`
@@ -53,6 +53,6 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 - OpenAPI/Swagger
 - MVP 도메인의 초기 데이터베이스 스키마
 - 그룹 최대 5명 정책
-- 로컬 프로필의 개인 피드 조회 API와 가상 기록 데이터
+- 로컬 프로필의 개인 피드 조회 API
 
 카카오 인가 코드 교환, JWT 발급·갱신, 파일 업로드와 각 도메인 CRUD는 이후 구현합니다.

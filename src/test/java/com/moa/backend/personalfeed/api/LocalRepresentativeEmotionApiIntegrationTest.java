@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.moa.backend.common.exception.BusinessException;
 import com.moa.backend.personalfeed.application.LocalPersonalFeedQueryService;
+import com.moa.backend.personalfeed.infrastructure.persistence.AppUserEntity;
+import com.moa.backend.personalfeed.infrastructure.persistence.AppUserJpaRepository;
 import java.time.LocalDate;
 import java.util.List;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @ActiveProfiles({"test", "local"})
+@Transactional
 class LocalRepresentativeEmotionApiIntegrationTest {
 
     @Autowired
@@ -23,14 +28,21 @@ class LocalRepresentativeEmotionApiIntegrationTest {
     @Autowired
     private LocalPersonalFeedQueryService localPersonalFeedQueryService;
 
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private AppUserJpaRepository appUserJpaRepository;
+
+    @BeforeEach
+    void setUp() {
+        appUserJpaRepository.save(AppUserEntity.create("local-demo-user", "테스트 사용자"));
+    }
+
     @Test
-    @Transactional
     void savesTheSelectedPostAsTheRepresentativeEmotionForItsRecordDate() {
         LocalDate today = LocalDate.now();
-        Long postId = localPersonalFeedQueryService.getPersonalFeed(today, today)
-                .posts()
-                .getFirst()
-                .id();
+        Long postId = createPersonalPost("대표 감정 테스트 기록");
 
         var response = localPersonalFeedController.selectRepresentativeEmotion(postId);
 
@@ -56,13 +68,9 @@ class LocalRepresentativeEmotionApiIntegrationTest {
     }
 
     @Test
-    @Transactional
     void updatesAndDeletesAnOwnedPersonalPost() {
         LocalDate today = LocalDate.now();
-        Long postId = localPersonalFeedQueryService.getPersonalFeed(today, today)
-                .posts()
-                .getFirst()
-                .id();
+        Long postId = createPersonalPost("수정 및 삭제 테스트 기록");
 
         localPersonalFeedController.updatePersonalPost(
                 postId,
@@ -88,5 +96,41 @@ class LocalRepresentativeEmotionApiIntegrationTest {
         assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
                 .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::id)
                 .doesNotContain(postId);
+    }
+
+    @Test
+    void createsAnOwnedPersonalPost() {
+        Long postId = localPersonalFeedController.createPersonalPost(
+                new CreatePersonalPostRequest(
+                        "joy",
+                        "새로운 개인 기록",
+                        List.of("일상", "#기록"),
+                        "https://example.com/photo.jpg"
+                )
+        ).data();
+
+        assertThat(postId).isNotNull();
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(localPersonalFeedQueryService
+                .getPersonalFeed(LocalDate.now(), LocalDate.now())
+                .posts())
+                .filteredOn(post -> post.id().equals(postId))
+                .singleElement()
+                .satisfies(post -> {
+                    assertThat(post.emotionCode()).isEqualTo("JOY");
+                    assertThat(post.content()).isEqualTo("새로운 개인 기록");
+                    assertThat(post.photoUrl()).isEqualTo("https://example.com/photo.jpg");
+                    assertThat(post.tags()).containsExactlyInAnyOrder("일상", "기록");
+                });
+    }
+
+    private Long createPersonalPost(String content) {
+        Long postId = localPersonalFeedController.createPersonalPost(
+                new CreatePersonalPostRequest("joy", content, List.of("테스트"), null)
+        ).data();
+        entityManager.flush();
+        entityManager.clear();
+        return postId;
     }
 }

@@ -12,8 +12,8 @@ spring:
     hibernate:
       ddl-auto: update
     properties:
-        jdbc:
-          time_zone: UTC
+      jdbc:
+        time_zone: UTC
 
 server:
   port: ${SERVER_PORT:8080}
