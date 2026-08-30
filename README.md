@@ -32,6 +32,7 @@ Spring Boot는 현재 작업 디렉터리의 `.env`를 개발 설정으로 자�
 `bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 로컬 실행 시 사용자·게시글·감정·태그 등의 임시 데이터는 자동으로 만들지 않습니다.
 
 - 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
+- 추천 태그 API: `GET http://localhost:8080/api/v1/personal-feed/tags/recommendations` (현재 사용자가 개인 기록에 가장 많이 사용한 태그 상위 8개)
 - 대표 감정 지정 API: `PUT http://localhost:8080/api/v1/personal-feed/posts/{postId}/representative-emotion`
 - 대표 감정을 지정하면 해당 게시글의 기록 날짜에 대한 기존 대표 감정이 교체되며, 피드 응답의 각 게시글에는 `representative` 여부가 포함됩니다.
 - 조회 기간에 개인 기록이 없으면 응답의 `data.emptyMessage`에 `해당 날짜에 작성된 감정 조각이 없어요`를 제공합니다.

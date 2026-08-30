@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LocalPersonalFeedQueryService {
     private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final String EMPTY_PERSONAL_FEED_MESSAGE = "해당 날짜에 작성된 감정 조각이 없어요";
+    private static final int RECOMMENDED_TAG_LIMIT = 8;
 
     private final PostJpaRepository postJpaRepository;
     private final MainEmotionJpaRepository mainEmotionJpaRepository;
@@ -62,6 +64,14 @@ public class LocalPersonalFeedQueryService {
                 endDate,
                 posts.isEmpty() ? EMPTY_PERSONAL_FEED_MESSAGE : null,
                 posts
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getRecommendedTags() {
+        return postJpaRepository.findFrequentlyUsedPersonalTagContents(
+                DEMO_KAKAO_ID,
+                PageRequest.of(0, RECOMMENDED_TAG_LIMIT)
         );
     }
 

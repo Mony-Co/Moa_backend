@@ -125,9 +125,29 @@ class LocalRepresentativeEmotionApiIntegrationTest {
                 });
     }
 
+    @Test
+    void returnsUpToEightRecommendedTagsInUsageFrequencyOrder() {
+        createPersonalPost("산책 1", List.of("산책", "일상"));
+        createPersonalPost("산책 2", List.of("산책", "독서"));
+        createPersonalPost("산책 3", List.of("산책", "운동"));
+        createPersonalPost("독서 1", List.of("독서", "여행"));
+        createPersonalPost("태그 추가", List.of("맛집", "카페", "휴식", "영화", "음악"));
+        entityManager.flush();
+        entityManager.clear();
+
+        List<String> recommendedTags = localPersonalFeedController.getRecommendedTags().data();
+
+        assertThat(recommendedTags).hasSize(8);
+        assertThat(recommendedTags).startsWith("산책", "독서");
+    }
+
     private Long createPersonalPost(String content) {
+        return createPersonalPost(content, List.of("테스트"));
+    }
+
+    private Long createPersonalPost(String content, List<String> tags) {
         Long postId = localPersonalFeedController.createPersonalPost(
-                new CreatePersonalPostRequest("joy", content, List.of("테스트"), null)
+                new CreatePersonalPostRequest("joy", content, tags, null)
         ).data();
         entityManager.flush();
         entityManager.clear();

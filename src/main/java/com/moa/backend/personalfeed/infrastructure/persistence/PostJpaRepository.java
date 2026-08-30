@@ -3,6 +3,7 @@ package com.moa.backend.personalfeed.infrastructure.persistence;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -36,6 +37,20 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
     Optional<PostEntity> findPersonalPostByIdAndUserKakaoId(
             @Param("postId") Long postId,
             @Param("kakaoId") String kakaoId
+    );
+
+    @Query("""
+            select t.content
+              from PostEntity p
+              join p.tags t
+             where p.user.kakaoId = :kakaoId
+               and p.theme = PERSONAL
+             group by t.id, t.content
+             order by count(p.id) desc, t.content asc
+            """)
+    List<String> findFrequentlyUsedPersonalTagContents(
+            @Param("kakaoId") String kakaoId,
+            Pageable pageable
     );
 
     @EntityGraph(attributePaths = "tags")
