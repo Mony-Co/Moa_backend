@@ -9,7 +9,7 @@
 - Spring Security / OAuth2 Client
 - Spring Data JPA / PostgreSQL / Flyway
 - springdoc-openapi
-- Docker Compose (PostgreSQL, MinIO)
+- Docker Compose (PostgreSQL)
 
 ## 로컬 실행
 
