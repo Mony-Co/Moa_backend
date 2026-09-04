@@ -42,7 +42,7 @@ Moa(모아)는 개인 감정 기록과 친구 그룹 내 감정 공유를 제공
 
 - Java 21과 Spring Boot를 사용하며 빌드는 Gradle **Groovy DSL**(`build.gradle`)과 Gradle Wrapper로 관리한다.
 - 기능 단위 패키지 안에서 controller → service → repository/entity(또는 기존 레이어)의 책임을 분리한다. Controller에 비즈니스 로직이나 인가 우회를 넣지 않는다.
-- 요청/응답 DTO를 사용하며 JPA 엔티티를 API 응답으로 직접 반환하지 않는다. 입력값은 Bean Validation으로 검증한다.
+- 요청/응답 DTO는 일반 클래스로 작성하며 Java `record`를 사용하지 않는다. DTO의 getter·setter·생성자는 Lombok 어노테이션(`@Getter`, `@Setter`, `@NoArgsConstructor`, `@AllArgsConstructor`)으로 생성하고, 요청 DTO에만 필요한 setter를 둔다. JPA 엔티티는 setter를 공개하지 않으며 `change...`, `update...`, `assign...`, `add...`, `remove...`처럼 의도가 드러나는 도메인 메서드로 상태를 변경한다. JPA 엔티티를 API 응답으로 직접 반환하지 않고, 입력값은 Bean Validation으로 검증한다.
 - 모든 사용자·그룹·콘텐츠 조회와 변경은 서비스 계층에서 현재 인증 사용자와 리소스의 소유권/그룹 멤버십을 확인한다. ID만 신뢰하지 않는다.
 - 비즈니스 실패는 일관된 오류 응답과 적절한 HTTP 상태 코드로 변환한다. 예상되는 예외를 `catch (Exception)`으로 숨기지 않는다.
 - 변경 작업은 트랜잭션 경계를 명확히 하고, 그룹 참여·반응 토글·삭제·통계처럼 동시성 영향이 있는 작업은 원자성을 보장한다.

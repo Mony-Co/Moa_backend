@@ -33,6 +33,15 @@ public class FriendGroupEntity {
     protected FriendGroupEntity() {
     }
 
+    private FriendGroupEntity(String name, String inviteCode) {
+        this.name = name;
+        this.inviteCode = inviteCode;
+    }
+
+    public static FriendGroupEntity create(String name, String inviteCode) {
+        return new FriendGroupEntity(name, inviteCode);
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
@@ -43,5 +52,17 @@ public class FriendGroupEntity {
     @PreUpdate
     void preUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getInviteCode() {
+        return inviteCode;
     }
 }

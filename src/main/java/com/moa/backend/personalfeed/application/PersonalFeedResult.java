@@ -1,31 +1,42 @@
 package com.moa.backend.personalfeed.application;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-public record PersonalFeedResult(
-        LocalDate startDate,
-        LocalDate endDate,
-        String emptyMessage,
-        List<Post> posts
-) {
+@Getter
+@AllArgsConstructor
+public class PersonalFeedResult {
+    private final LocalDate startDate;
+    private final LocalDate endDate;
+    private final String emptyMessage;
+    private final List<Post> posts;
 
-    public record Post(
-            Long id,
-            Author author,
-            String emotionCode,
-            String emotionLabel,
-            String emotionEmoji,
-            String content,
-            String photoUrl,
-            List<String> tags,
-            LocalDate recordDate,
-            Instant createdAt,
-            boolean representative
-        ) {
+    @Getter
+    @AllArgsConstructor
+    public static class Post {
+        private final Long id;
+        private final Author author;
+        private final String emotionCode;
+        private final String emotionLabel;
+        private final String emotionEmoji;
+        private final String content;
+        private final String photoUrl;
+        private final List<String> tags;
+        private final LocalDate recordDate;
+        private final Instant createdAt;
+        private final boolean representative;
+
     }
 
-    public record Author(Long id, String nickname, String profileImageUrl) {
+    @Getter
+    @AllArgsConstructor
+    public static class Author {
+        private final Long id;
+        private final String nickname;
+        private final String profileImageUrl;
+
     }
 }

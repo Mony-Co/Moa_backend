@@ -72,10 +72,10 @@ public class LocalPersonalFeedController {
         ApiResponse<Long> createPersonalPost(
                         @Valid @RequestBody CreatePersonalPostRequest request) {
                 return ApiResponse.success(localPersonalPostManagementService.createPersonalPost(
-                                request.emotionCode(),
-                                request.content(),
-                                request.tags(),
-                                request.photoUrl()));
+                                request.getEmotionCode(),
+                                request.getContent(),
+                                request.getTags(),
+                                request.getPhotoUrl()));
         }
 
         @PatchMapping("/posts/{postId}")
@@ -84,10 +84,10 @@ public class LocalPersonalFeedController {
                         @Valid @RequestBody UpdatePersonalPostRequest request) {
                 localPersonalPostManagementService.updatePersonalPost(
                                 postId,
-                                request.emotionCode(),
-                                request.content(),
-                                request.tags(),
-                                request.photoUrl());
+                                request.getEmotionCode(),
+                                request.getContent(),
+                                request.getTags(),
+                                request.getPhotoUrl());
                 return ApiResponse.success(null);
         }
 

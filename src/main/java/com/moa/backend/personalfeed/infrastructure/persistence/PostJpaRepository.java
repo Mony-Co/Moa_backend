@@ -26,6 +26,16 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             @Param("endExclusive") Instant endExclusive
     );
 
+    @EntityGraph(attributePaths = {"user", "emotions", "tags"})
+    @Query("""
+            select distinct p
+              from PostEntity p
+             where p.group.id = :groupId
+               and p.theme = FRIENDS
+             order by p.createdAt desc, p.id desc
+            """)
+    List<PostEntity> findFriendFeedByGroupId(@Param("groupId") Long groupId);
+
     @EntityGraph(attributePaths = {"user", "emotions"})
     @Query("""
             select p

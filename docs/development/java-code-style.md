@@ -50,7 +50,7 @@ public PersonalFeedResult getPersonalFeed(
 
 ## 이름과 표현
 
-- 클래스, 인터페이스, enum, record는 `PascalCase`를 사용한다.
+- 클래스, 인터페이스, enum은 `PascalCase`를 사용한다. 백엔드에서는 Java `record`를 사용하지 않는다.
 - 메서드와 변수는 `camelCase`를 사용하며, 행동과 의도를 드러내는 동사 또는 명사를 선택한다.
 - 상수는 `UPPER_SNAKE_CASE`를 사용한다.
 - 약어와 한 글자 변수는 짧은 범위의 관용적 반복 변수처럼 의미가 명확한 경우에만 사용한다.
@@ -63,6 +63,8 @@ public PersonalFeedResult getPersonalFeed(
 - 정상 흐름을 왼쪽으로 유지하기 위해 유효하지 않은 입력이나 권한 없음은 guard clause로 먼저 반환하거나 예외 처리한다.
 - `null` 가능성은 API DTO, Optional, 명시적인 계약 중 기존 코드와 가장 일관된 방식으로 표현한다. 의미가 없는 `null` 반환으로 오류를 숨기지 않는다.
 - `Optional`은 반환 타입 또는 조회 결과 표현에 사용하고, 필드나 메서드 매개변수에는 사용하지 않는다.
+- API 요청·응답과 화면 조회 모델은 일반 DTO 클래스로 작성한다. DTO의 getter·setter·생성자는 직접 작성하지 않고 Lombok 어노테이션으로 생성한다. 요청 DTO에는 `@Getter`, `@Setter`, `@NoArgsConstructor`를 사용해 Jackson 역직렬화를 지원하고, 필요할 때 `@AllArgsConstructor`를 추가한다. 응답·조회 DTO는 `@Getter`, `@AllArgsConstructor`를 사용하며 불필요한 setter를 두지 않는다. `@Data`는 불필요한 setter·동등성 메서드를 함께 생성하므로 사용하지 않는다.
+- JPA 엔티티에는 public setter를 두지 않는다. 상태 변경은 `change...`, `update...`, `assign...`, `add...`, `remove...`처럼 업무 의도가 드러나는 메서드로 표현한다. 단순 데이터를 옮기기 위한 setter 조합으로 상태 전이를 구현하지 않는다.
 
 ## 주석과 예외 메시지
 

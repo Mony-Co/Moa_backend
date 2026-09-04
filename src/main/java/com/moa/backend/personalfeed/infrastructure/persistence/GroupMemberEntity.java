@@ -37,6 +37,15 @@ public class GroupMemberEntity {
     protected GroupMemberEntity() {
     }
 
+    private GroupMemberEntity(FriendGroupEntity group, AppUserEntity user) {
+        this.group = group;
+        this.user = user;
+    }
+
+    public static GroupMemberEntity create(FriendGroupEntity group, AppUserEntity user) {
+        return new GroupMemberEntity(group, user);
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
@@ -47,5 +56,13 @@ public class GroupMemberEntity {
     @jakarta.persistence.PreUpdate
     void preUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public FriendGroupEntity getGroup() {
+        return group;
+    }
+
+    public AppUserEntity getUser() {
+        return user;
     }
 }

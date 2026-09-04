@@ -77,14 +77,14 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
 
         PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(today, today);
 
-        assertThat(result.startDate()).isEqualTo(today);
-        assertThat(result.endDate()).isEqualTo(today);
-        assertThat(result.emptyMessage()).isNull();
-        assertThat(result.posts()).hasSize(2);
-        assertThat(result.posts()).allSatisfy(post -> {
-            assertThat(post.recordDate()).isEqualTo(today);
-            assertThat(post.author().nickname()).isEqualTo("테스트 사용자");
-            assertThat(post.tags()).isNotEmpty();
+        assertThat(result.getStartDate()).isEqualTo(today);
+        assertThat(result.getEndDate()).isEqualTo(today);
+        assertThat(result.getEmptyMessage()).isNull();
+        assertThat(result.getPosts()).hasSize(2);
+        assertThat(result.getPosts()).allSatisfy(post -> {
+            assertThat(post.getRecordDate()).isEqualTo(today);
+            assertThat(post.getAuthor().getNickname()).isEqualTo("테스트 사용자");
+            assertThat(post.getTags()).isNotEmpty();
         });
     }
 
@@ -94,15 +94,15 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
 
         PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(today.minusDays(5), today);
 
-        assertThat(result.posts())
-                .extracting(PersonalFeedResult.Post::recordDate)
+        assertThat(result.getPosts())
+                .extracting(PersonalFeedResult.Post::getRecordDate)
                 .contains(today, today.minusDays(1), today.minusDays(3), today.minusDays(5));
-        assertThat(result.posts())
-                .extracting(PersonalFeedResult.Post::emotionCode)
+        assertThat(result.getPosts())
+                .extracting(PersonalFeedResult.Post::getEmotionCode)
                 .contains("JOY", "CALM", "ANXIETY", "SADNESS", "ANGER");
-        assertThat(result.posts())
-                .filteredOn(post -> post.recordDate().equals(today.minusDays(3)))
-                .extracting(PersonalFeedResult.Post::emotionCode)
+        assertThat(result.getPosts())
+                .filteredOn(post -> post.getRecordDate().equals(today.minusDays(3)))
+                .extracting(PersonalFeedResult.Post::getEmotionCode)
                 .containsExactlyInAnyOrder("SADNESS", "SADNESS");
     }
 
@@ -112,16 +112,16 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
 
         PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(tomorrow, tomorrow);
 
-        assertThat(result.posts()).isEmpty();
-        assertThat(result.emptyMessage()).isEqualTo("해당 날짜에 작성된 감정 조각이 없어요");
+        assertThat(result.getPosts()).isEmpty();
+        assertThat(result.getEmptyMessage()).isEqualTo("해당 날짜에 작성된 감정 조각이 없어요");
     }
 
     @Test
     void replacesTheRepresentativeEmotionForTheSameDate() {
         LocalDate today = LocalDate.now();
         PersonalFeedResult feed = localPersonalFeedQueryService.getPersonalFeed(today, today);
-        Long firstPostId = feed.posts().getFirst().id();
-        Long secondPostId = feed.posts().get(1).id();
+        Long firstPostId = feed.getPosts().getFirst().getId();
+        Long secondPostId = feed.getPosts().get(1).getId();
 
         localRepresentativeEmotionService.selectRepresentativeEmotion(firstPostId);
         localRepresentativeEmotionService.selectRepresentativeEmotion(secondPostId);
@@ -129,9 +129,9 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
         assertThat(mainEmotionJpaRepository.findAll()).hasSize(1);
         assertThat(mainEmotionJpaRepository.findAll().getFirst().getPost().getId())
                 .isEqualTo(secondPostId);
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .filteredOn(PersonalFeedResult.Post::representative)
-                .extracting(PersonalFeedResult.Post::id)
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .filteredOn(PersonalFeedResult.Post::isRepresentative)
+                .extracting(PersonalFeedResult.Post::getId)
                 .containsExactly(secondPostId);
     }
 

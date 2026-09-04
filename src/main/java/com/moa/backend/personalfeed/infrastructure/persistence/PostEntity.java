@@ -84,6 +84,18 @@ public class PostEntity {
         return new PostEntity(user, content, createdAt);
     }
 
+    public static PostEntity createFriend(
+            FriendGroupEntity group,
+            AppUserEntity user,
+            String content,
+            Instant createdAt
+    ) {
+        PostEntity post = new PostEntity(user, content, createdAt);
+        post.group = group;
+        post.theme = ThemeType.FRIENDS;
+        return post;
+    }
+
     public void addTag(TagEntity tag) {
         tags.add(tag);
     }

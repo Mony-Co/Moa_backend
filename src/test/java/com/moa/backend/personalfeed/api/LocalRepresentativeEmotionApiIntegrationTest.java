@@ -46,17 +46,17 @@ class LocalRepresentativeEmotionApiIntegrationTest {
 
         var response = localPersonalFeedController.selectRepresentativeEmotion(postId);
 
-        assertThat(response.data().recordDate()).isEqualTo(today);
-        assertThat(response.data().postId()).isEqualTo(postId);
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .filteredOn(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::representative)
-                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::id)
+        assertThat(response.getData().getRecordDate()).isEqualTo(today);
+        assertThat(response.getData().getPostId()).isEqualTo(postId);
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .filteredOn(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::isRepresentative)
+                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::getId)
                 .containsExactly(postId);
 
         localPersonalFeedController.clearRepresentativeEmotion(postId);
 
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .noneMatch(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::representative);
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .noneMatch(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::isRepresentative);
     }
 
     @Test
@@ -81,20 +81,20 @@ class LocalRepresentativeEmotionApiIntegrationTest {
                         null
                 )
         );
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .filteredOn(post -> post.id().equals(postId))
-                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::content)
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .filteredOn(post -> post.getId().equals(postId))
+                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::getContent)
                 .containsExactly("수정한 개인 기록");
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .filteredOn(post -> post.id().equals(postId))
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .filteredOn(post -> post.getId().equals(postId))
                 .allSatisfy(post -> {
-                    assertThat(post.emotionCode()).isEqualTo("SADNESS");
-                    assertThat(post.tags()).containsExactlyInAnyOrder("수정", "테스트");
+                    assertThat(post.getEmotionCode()).isEqualTo("SADNESS");
+                    assertThat(post.getTags()).containsExactlyInAnyOrder("수정", "테스트");
                 });
 
         localPersonalFeedController.deletePersonalPost(postId);
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).posts())
-                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::id)
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+                .extracting(com.moa.backend.personalfeed.application.PersonalFeedResult.Post::getId)
                 .doesNotContain(postId);
     }
 
@@ -107,21 +107,21 @@ class LocalRepresentativeEmotionApiIntegrationTest {
                         List.of("일상", "#기록"),
                         "https://example.com/photo.jpg"
                 )
-        ).data();
+        ).getData();
 
         assertThat(postId).isNotNull();
         entityManager.flush();
         entityManager.clear();
         assertThat(localPersonalFeedQueryService
                 .getPersonalFeed(LocalDate.now(), LocalDate.now())
-                .posts())
-                .filteredOn(post -> post.id().equals(postId))
+                .getPosts())
+                .filteredOn(post -> post.getId().equals(postId))
                 .singleElement()
                 .satisfies(post -> {
-                    assertThat(post.emotionCode()).isEqualTo("JOY");
-                    assertThat(post.content()).isEqualTo("새로운 개인 기록");
-                    assertThat(post.photoUrl()).isEqualTo("https://example.com/photo.jpg");
-                    assertThat(post.tags()).containsExactlyInAnyOrder("일상", "기록");
+                    assertThat(post.getEmotionCode()).isEqualTo("JOY");
+                    assertThat(post.getContent()).isEqualTo("새로운 개인 기록");
+                    assertThat(post.getPhotoUrl()).isEqualTo("https://example.com/photo.jpg");
+                    assertThat(post.getTags()).containsExactlyInAnyOrder("일상", "기록");
                 });
     }
 
@@ -135,7 +135,7 @@ class LocalRepresentativeEmotionApiIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<String> recommendedTags = localPersonalFeedController.getRecommendedTags().data();
+        List<String> recommendedTags = localPersonalFeedController.getRecommendedTags().getData();
 
         assertThat(recommendedTags).hasSize(8);
         assertThat(recommendedTags).startsWith("산책", "독서");
@@ -148,7 +148,7 @@ class LocalRepresentativeEmotionApiIntegrationTest {
     private Long createPersonalPost(String content, List<String> tags) {
         Long postId = localPersonalFeedController.createPersonalPost(
                 new CreatePersonalPostRequest("joy", content, tags, null)
-        ).data();
+        ).getData();
         entityManager.flush();
         entityManager.clear();
         return postId;
