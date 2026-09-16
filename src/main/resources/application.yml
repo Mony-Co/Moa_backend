@@ -8,6 +8,7 @@ spring:
     username: ${DB_USERNAME:moa}
     password: ${DB_PASSWORD:moa-local-password}
   jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
     hibernate:
       ddl-auto: update

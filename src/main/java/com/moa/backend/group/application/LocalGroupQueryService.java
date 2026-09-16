@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("local")
 public class LocalGroupQueryService {
     private static final String DEMO_KAKAO_ID = "local-demo-user";
+    private static final int RECOMMENDED_TAG_LIMIT = 8;
 
     private final GroupMemberJpaRepository groupMemberJpaRepository;
     private final PostJpaRepository postJpaRepository;
@@ -59,6 +61,18 @@ public class LocalGroupQueryService {
                 .map(this::toPost)
                 .toList();
         return new GroupFeedResult(groupId, posts);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> getRecommendedTags(Long groupId) {
+        if (!groupMemberJpaRepository.existsByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)) {
+            throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
+        }
+        return postJpaRepository.findFrequentlyUsedFriendTagContents(
+                groupId,
+                DEMO_KAKAO_ID,
+                PageRequest.of(0, RECOMMENDED_TAG_LIMIT)
+        );
     }
 
     private GroupFeedResult.Post toPost(PostEntity post) {

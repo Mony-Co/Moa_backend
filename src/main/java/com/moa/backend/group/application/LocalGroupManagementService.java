@@ -8,6 +8,9 @@ import com.moa.backend.personalfeed.infrastructure.persistence.FriendGroupEntity
 import com.moa.backend.personalfeed.infrastructure.persistence.FriendGroupJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.GroupMemberEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.GroupMemberJpaRepository;
+import com.moa.backend.group.domain.GroupCapacityPolicy;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -36,18 +39,53 @@ public class LocalGroupManagementService {
         AppUserEntity creator = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create(name.trim(), generateInviteCode()));
-        groupMemberJpaRepository.save(GroupMemberEntity.create(group, creator));
+        GroupMemberEntity member = groupMemberJpaRepository.save(GroupMemberEntity.create(group, creator));
 
+        return toGroupResult(group, List.of(member));
+    }
+
+    @Transactional
+    public GroupListResult.Group joinGroupByInviteCode(String inviteCode) {
+        FriendGroupEntity group = friendGroupJpaRepository.findByInviteCode(normalizeInviteCode(inviteCode))
+                .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_NOT_FOUND));
+        AppUserEntity user = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (groupMemberJpaRepository.existsByGroupIdAndUserId(group.getId(), user.getId())) {
+            throw new BusinessException(ErrorCode.GROUP_ALREADY_JOINED);
+        }
+
+        GroupCapacityPolicy.ensureCanJoin((int) groupMemberJpaRepository.countByGroupId(group.getId()));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, user));
+
+        return toGroupResult(group, groupMemberJpaRepository.findByGroupIdOrderByCreatedAtAsc(group.getId()));
+    }
+
+    @Transactional
+    public void leaveGroup(Long groupId) {
+        GroupMemberEntity groupMember = groupMemberJpaRepository.findByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)
+                .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_ACCESS_DENIED));
+
+        groupMemberJpaRepository.delete(groupMember);
+    }
+
+    private GroupListResult.Group toGroupResult(FriendGroupEntity group, List<GroupMemberEntity> members) {
         return new GroupListResult.Group(
                 group.getId(),
                 group.getName(),
                 group.getInviteCode(),
-                java.util.List.of(new GroupListResult.Member(
-                        creator.getId(),
-                        creator.getNickname(),
-                        creator.getProfileImageUrl()
-                ))
+                members.stream()
+                        .map(member -> new GroupListResult.Member(
+                                member.getUser().getId(),
+                                member.getUser().getNickname(),
+                                member.getUser().getProfileImageUrl()
+                        ))
+                        .toList()
         );
+    }
+
+    private String normalizeInviteCode(String inviteCode) {
+        return inviteCode.trim().toUpperCase(Locale.ROOT);
     }
 
     private String generateInviteCode() {

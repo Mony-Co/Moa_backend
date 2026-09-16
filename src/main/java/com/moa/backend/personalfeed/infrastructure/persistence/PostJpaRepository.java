@@ -50,6 +50,32 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
     );
 
     @Query("""
+            select p
+              from PostEntity p
+             where p.id = :postId
+               and p.group.id = :groupId
+               and p.user.kakaoId = :kakaoId
+               and p.theme = FRIENDS
+            """)
+    Optional<PostEntity> findFriendPostByIdAndGroupIdAndUserKakaoId(
+            @Param("postId") Long postId,
+            @Param("groupId") Long groupId,
+            @Param("kakaoId") String kakaoId
+    );
+
+    @Query("""
+            select p
+              from PostEntity p
+             where p.id = :postId
+               and p.group.id = :groupId
+               and p.theme = FRIENDS
+            """)
+    Optional<PostEntity> findFriendPostByIdAndGroupId(
+            @Param("postId") Long postId,
+            @Param("groupId") Long groupId
+    );
+
+    @Query("""
             select t.content
               from PostEntity p
               join p.tags t
@@ -59,6 +85,22 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
              order by count(p.id) desc, t.content asc
             """)
     List<String> findFrequentlyUsedPersonalTagContents(
+            @Param("kakaoId") String kakaoId,
+            Pageable pageable
+    );
+
+    @Query("""
+            select t.content
+              from PostEntity p
+              join p.tags t
+             where p.user.kakaoId = :kakaoId
+               and p.group.id = :groupId
+               and p.theme = FRIENDS
+             group by t.id, t.content
+             order by count(p.id) desc, t.content asc
+            """)
+    List<String> findFrequentlyUsedFriendTagContents(
+            @Param("groupId") Long groupId,
             @Param("kakaoId") String kakaoId,
             Pageable pageable
     );
