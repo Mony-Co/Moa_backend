@@ -16,6 +16,7 @@ public class GroupFeedResult {
     public static class Post {
         private final Long id;
         private final Author author;
+        private final boolean authorOwned;
         private final String emotionCode;
         private final String content;
         private final String photoUrl;

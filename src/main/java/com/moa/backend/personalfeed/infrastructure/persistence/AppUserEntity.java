@@ -8,10 +8,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 
 @Entity
-@Table(name = "\"USER\"")
+@Table(name = "\"USER\"", uniqueConstraints = @UniqueConstraint(name = "UK_USER_KAKAO_ID", columnNames = "KAKAO_ID"))
 public class AppUserEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,6 +49,11 @@ public class AppUserEntity {
 
     public static AppUserEntity create(String kakaoId, String nickname) {
         return new AppUserEntity(kakaoId, nickname);
+    }
+
+    public void updateKakaoProfile(String nickname, String profileImageUrl) {
+        this.nickname = nickname;
+        this.profileImageUrl = profileImageUrl;
     }
 
     @PrePersist

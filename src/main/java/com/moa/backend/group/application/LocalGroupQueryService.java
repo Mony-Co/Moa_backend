@@ -83,6 +83,7 @@ public class LocalGroupQueryService {
                         post.getUser().getNickname(),
                         post.getUser().getProfileImageUrl()
                 ),
+                DEMO_KAKAO_ID.equals(post.getUser().getKakaoId()),
                 post.getEmotions().stream()
                         .map(emotion -> emotion.getEmotionName())
                         .findFirst()

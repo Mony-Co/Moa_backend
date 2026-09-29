@@ -5,6 +5,7 @@ import com.moa.backend.common.exception.ErrorCode;
 import com.moa.backend.group.infrastructure.storage.LocalFriendPostPhotoStorage;
 import com.moa.backend.personalfeed.infrastructure.persistence.AppUserEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.AppUserJpaRepository;
+import com.moa.backend.personalfeed.infrastructure.persistence.CommentJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.FriendGroupEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.FriendGroupJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.GroupMemberJpaRepository;
@@ -12,6 +13,7 @@ import com.moa.backend.personalfeed.infrastructure.persistence.PostEmotionEntity
 import com.moa.backend.personalfeed.infrastructure.persistence.PostEmotionJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.PostEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.PostJpaRepository;
+import com.moa.backend.personalfeed.infrastructure.persistence.ReactionJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.TagEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.TagJpaRepository;
 import java.time.Instant;
@@ -37,6 +39,8 @@ public class LocalFriendPostManagementService {
     private final GroupMemberJpaRepository groupMemberJpaRepository;
     private final PostJpaRepository postJpaRepository;
     private final PostEmotionJpaRepository postEmotionJpaRepository;
+    private final CommentJpaRepository commentJpaRepository;
+    private final ReactionJpaRepository reactionJpaRepository;
     private final TagJpaRepository tagJpaRepository;
     private final LocalFriendPostPhotoStorage localFriendPostPhotoStorage;
 
@@ -46,6 +50,8 @@ public class LocalFriendPostManagementService {
             GroupMemberJpaRepository groupMemberJpaRepository,
             PostJpaRepository postJpaRepository,
             PostEmotionJpaRepository postEmotionJpaRepository,
+            CommentJpaRepository commentJpaRepository,
+            ReactionJpaRepository reactionJpaRepository,
             TagJpaRepository tagJpaRepository,
             LocalFriendPostPhotoStorage localFriendPostPhotoStorage
     ) {
@@ -54,6 +60,8 @@ public class LocalFriendPostManagementService {
         this.groupMemberJpaRepository = groupMemberJpaRepository;
         this.postJpaRepository = postJpaRepository;
         this.postEmotionJpaRepository = postEmotionJpaRepository;
+        this.commentJpaRepository = commentJpaRepository;
+        this.reactionJpaRepository = reactionJpaRepository;
         this.tagJpaRepository = tagJpaRepository;
         this.localFriendPostPhotoStorage = localFriendPostPhotoStorage;
     }
@@ -77,6 +85,46 @@ public class LocalFriendPostManagementService {
                 .distinct()
                 .forEach(tag -> post.addTag(findOrCreateTag(user, tag)));
         return post.getId();
+    }
+
+    @Transactional
+    public void updateFriendPost(Long groupId, Long postId, String emotionCode, String content, List<String> tags) {
+        PostEntity post = findOwnedFriendPost(groupId, postId);
+        String normalizedEmotionCode = normalizeEmotionCode(emotionCode);
+        post.getEmotions().stream()
+                .findFirst()
+                .ifPresentOrElse(
+                        emotion -> emotion.changeEmotionName(normalizedEmotionCode),
+                        () -> postEmotionJpaRepository.save(PostEmotionEntity.create(post, normalizedEmotionCode))
+                );
+        post.updateContent(normalizeContent(content));
+        post.removeAllTags();
+        tags.stream()
+                .map(tag -> tag.replaceFirst("^#", "").trim())
+                .filter(tag -> !tag.isEmpty())
+                .distinct()
+                .forEach(tag -> post.addTag(findOrCreateTag(post.getUser(), tag)));
+    }
+
+    @Transactional
+    public void deleteFriendPost(Long groupId, Long postId) {
+        PostEntity post = findOwnedFriendPost(groupId, postId);
+        String storedFileName = extractStoredFileName(groupId, postId, post.getPhotoUrl());
+        commentJpaRepository.deleteAllByPostId(postId);
+        reactionJpaRepository.deleteAllByPostId(postId);
+        post.removeAllTags();
+        postEmotionJpaRepository.deleteAll(post.getEmotions());
+        postEmotionJpaRepository.flush();
+        postJpaRepository.delete(post);
+        registerPhotoDeletion(storedFileName);
+    }
+
+    @Transactional
+    public void deleteFriendPostPhoto(Long groupId, Long postId) {
+        PostEntity post = findOwnedFriendPost(groupId, postId);
+        String storedFileName = extractStoredFileName(groupId, postId, post.getPhotoUrl());
+        post.updatePhotoUrl(null);
+        registerPhotoDeletion(storedFileName);
     }
 
     @Transactional
@@ -104,8 +152,12 @@ public class LocalFriendPostManagementService {
 
     private PostEntity findOwnedFriendPost(Long groupId, Long postId) {
         ensureCurrentUserIsGroupMember(groupId);
-        return postJpaRepository.findFriendPostByIdAndGroupIdAndUserKakaoId(postId, groupId, DEMO_KAKAO_ID)
-                .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_ACCESS_DENIED));
+        PostEntity post = postJpaRepository.findFriendPostByIdAndGroupId(postId, groupId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        if (!DEMO_KAKAO_ID.equals(post.getUser().getKakaoId())) {
+            throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
+        }
+        return post;
     }
 
     private void ensureCurrentUserIsGroupMember(Long groupId) {
@@ -123,6 +175,18 @@ public class LocalFriendPostManagementService {
                     return;
                 }
                 deleteQuietly(newFileName);
+            }
+        });
+    }
+
+    private void registerPhotoDeletion(String fileName) {
+        if (fileName == null) {
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteQuietly(fileName);
             }
         });
     }

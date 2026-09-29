@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -114,6 +115,121 @@ class LocalGroupControllerApiIntegrationTest {
     }
 
     @Test
+    void ownerCanUpdateAndDeleteFriendPost() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAEDIT"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        String createdPost = mockMvc.perform(post("/api/v1/groups/{groupId}/posts", group.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"emotionCode":"joy","content":"수정 전","tags":["처음"]}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long postId = Long.valueOf(createdPost.replaceAll(".*\\\"data\\\":(\\d+).*", "$1"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(patch("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), postId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"emotionCode":"sadness","content":"수정 후","tags":["변경"]}
+                                """))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.posts[0].authorOwned").value(true))
+                .andExpect(jsonPath("$.data.posts[0].emotionCode").value("SADNESS"))
+                .andExpect(jsonPath("$.data.posts[0].content").value("수정 후"))
+                .andExpect(jsonPath("$.data.posts[0].tags[0]").value("변경"));
+
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), postId))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(jsonPath("$.data.posts").isEmpty());
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), postId))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingFriendPostRemovesCommentsAndReactions() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOARELATED"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "함께한 글", Instant.now()));
+        entityManager.flush();
+        entityManager.createNativeQuery("insert into COMMENT (GROUP_ID, POST_ID, USER_ID, CONTENT, CREATED_AT, UPDATED_AT) values (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+                .setParameter(1, group.getId()).setParameter(2, post.getId()).setParameter(3, currentUser.getId()).setParameter(4, "응원해요").executeUpdate();
+        entityManager.createNativeQuery("insert into REACTION (POST_ID, USER_ID, CREATED_AT, UPDATED_AT) values (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+                .setParameter(1, post.getId()).setParameter(2, currentUser.getId()).executeUpdate();
+        entityManager.clear();
+
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), post.getId()))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(postJpaRepository.findById(post.getId())).isEmpty();
+        assertThat(((Number) entityManager.createNativeQuery("select count(*) from COMMENT where POST_ID = ?")
+                .setParameter(1, post.getId()).getSingleResult()).longValue()).isZero();
+        assertThat(((Number) entityManager.createNativeQuery("select count(*) from REACTION where POST_ID = ?")
+                .setParameter(1, post.getId()).getSingleResult()).longValue()).isZero();
+    }
+
+    @Test
+    void otherMemberCannotUpdateOrDeleteFriendPost() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-user", "다른 멤버"));
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAOTHER"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, otherUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, otherUser, "다른 사람 글", Instant.now()));
+
+        mockMvc.perform(patch("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"emotionCode":"joy","content":"침범","tags":[]}
+                                """))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), post.getId()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(jsonPath("$.data.posts[0].authorOwned").value(false));
+    }
+
+    @Test
+    void formerMemberCannotDeleteOwnFriendPost() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAFORMER"));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "남겨진 글", Instant.now()));
+
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), post.getId()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsInvalidFriendPostUpdate() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAINVALID"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "기존 글", Instant.now()));
+
+        mockMvc.perform(patch("/api/v1/groups/{groupId}/posts/{postId}", group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"emotionCode":" ","content":"수정","tags":[]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.emotionCode").value("감정을 선택해 주세요."));
+    }
+
+    @Test
     void uploadsAndServesAPhotoForItsGroupPost() throws Exception {
         AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPHOTO"));
@@ -172,6 +288,26 @@ class LocalGroupControllerApiIntegrationTest {
                         .file(invalidPhoto))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void ownerCanRemoveFriendPostPhotoWithoutDeletingThePost() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPHOTOREMOVE"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "사진 수정", Instant.now()));
+        post.updatePhotoUrl("https://example.com/old-photo.jpg");
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(delete("/api/v1/groups/{groupId}/posts/{postId}/photo", group.getId(), post.getId()))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(jsonPath("$.data.posts[0].photoUrl").isEmpty())
+                .andExpect(jsonPath("$.data.posts[0].content").value("사진 수정"));
     }
 
     @Test

@@ -14,6 +14,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @Profile("!local")
 @EnableMethodSecurity
 public class SecurityConfig {
+    private final ApiSecurityErrorHandler errorHandler;
+
+    public SecurityConfig(ApiSecurityErrorHandler errorHandler) {
+        this.errorHandler = errorHandler;
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -22,8 +27,15 @@ public class SecurityConfig {
                 .cors(withDefaults())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(withDefaults())
+                        .authenticationEntryPoint(errorHandler))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
+                                "/api/v1/auth/kakao",
                                 "/api/v1/system/health",
                                 "/actuator/health",
                                 "/v3/api-docs/**",

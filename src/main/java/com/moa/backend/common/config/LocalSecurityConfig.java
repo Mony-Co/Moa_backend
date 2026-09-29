@@ -14,6 +14,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @Profile("local")
 @EnableMethodSecurity
 public class LocalSecurityConfig {
+    private final ApiSecurityErrorHandler errorHandler;
+
+    public LocalSecurityConfig(ApiSecurityErrorHandler errorHandler) {
+        this.errorHandler = errorHandler;
+    }
 
     @Bean
     SecurityFilterChain localSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -22,7 +27,14 @@ public class LocalSecurityConfig {
                 .cors(withDefaults())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(withDefaults())
+                        .authenticationEntryPoint(errorHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/api/v1/auth/me").authenticated()
                         .anyRequest().permitAll());
 
         return http.build();

@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청값을 확인해 주세요."),
+    INVALID_KAKAO_TOKEN(HttpStatus.UNAUTHORIZED, "카카오 로그인을 다시 진행해 주세요."),
+    KAKAO_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "카카오 로그인 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다."),
     GROUP_NOT_FOUND(HttpStatus.NOT_FOUND, "초대 코드를 확인해 주세요."),

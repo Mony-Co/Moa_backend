@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -70,6 +71,27 @@ public class LocalGroupController {
                 request.getTags(),
                 request.getPhotoUrl()
         ));
+    }
+
+    @PatchMapping("/{groupId}/posts/{postId}")
+    @Operation(summary = "내 그룹 공유 글 수정", description = "현재 그룹 멤버인 작성자만 감정, 내용, 태그를 수정할 수 있습니다.")
+    ApiResponse<Void> updateFriendPost(@PathVariable("groupId") Long groupId, @PathVariable("postId") Long postId, @Valid @RequestBody UpdateFriendPostRequest request) {
+        localFriendPostManagementService.updateFriendPost(groupId, postId, request.getEmotionCode(), request.getContent(), request.getTags());
+        return ApiResponse.success(null);
+    }
+
+    @DeleteMapping("/{groupId}/posts/{postId}")
+    @Operation(summary = "내 그룹 공유 글 삭제", description = "현재 그룹 멤버인 작성자만 삭제할 수 있습니다. 삭제한 글은 피드에서 제외됩니다.")
+    ApiResponse<Void> deleteFriendPost(@PathVariable("groupId") Long groupId, @PathVariable("postId") Long postId) {
+        localFriendPostManagementService.deleteFriendPost(groupId, postId);
+        return ApiResponse.success(null);
+    }
+
+    @DeleteMapping("/{groupId}/posts/{postId}/photo")
+    @Operation(summary = "내 그룹 공유 글 사진 삭제")
+    ApiResponse<Void> deleteFriendPostPhoto(@PathVariable("groupId") Long groupId, @PathVariable("postId") Long postId) {
+        localFriendPostManagementService.deleteFriendPostPhoto(groupId, postId);
+        return ApiResponse.success(null);
     }
 
     @PostMapping(path = "/{groupId}/posts/{postId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
