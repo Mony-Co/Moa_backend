@@ -14,14 +14,14 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
     @Query("""
             select distinct p
               from PostEntity p
-             where p.user.kakaoId = :kakaoId
+             where p.user.id = :userId
                and p.theme = PERSONAL
                and p.createdAt >= :startAt
                and p.createdAt < :endExclusive
              order by p.createdAt desc, p.id desc
             """)
     List<PostEntity> findPersonalFeed(
-            @Param("kakaoId") String kakaoId,
+            @Param("userId") Long userId,
             @Param("startAt") Instant startAt,
             @Param("endExclusive") Instant endExclusive
     );
@@ -41,12 +41,12 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             select p
               from PostEntity p
              where p.id = :postId
-               and p.user.kakaoId = :kakaoId
+               and p.user.id = :userId
                and p.theme = PERSONAL
             """)
-    Optional<PostEntity> findPersonalPostByIdAndUserKakaoId(
+    Optional<PostEntity> findPersonalPostByIdAndUserId(
             @Param("postId") Long postId,
-            @Param("kakaoId") String kakaoId
+            @Param("userId") Long userId
     );
 
     @Query("""
@@ -54,13 +54,13 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
               from PostEntity p
              where p.id = :postId
                and p.group.id = :groupId
-               and p.user.kakaoId = :kakaoId
+               and p.user.id = :userId
                and p.theme = FRIENDS
             """)
-    Optional<PostEntity> findFriendPostByIdAndGroupIdAndUserKakaoId(
+    Optional<PostEntity> findFriendPostByIdAndGroupIdAndUserId(
             @Param("postId") Long postId,
             @Param("groupId") Long groupId,
-            @Param("kakaoId") String kakaoId
+            @Param("userId") Long userId
     );
 
     @Query("""
@@ -79,13 +79,13 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             select t.content
               from PostEntity p
               join p.tags t
-             where p.user.kakaoId = :kakaoId
+             where p.user.id = :userId
                and p.theme = PERSONAL
              group by t.id, t.content
              order by count(p.id) desc, t.content asc
             """)
     List<String> findFrequentlyUsedPersonalTagContents(
-            @Param("kakaoId") String kakaoId,
+            @Param("userId") Long userId,
             Pageable pageable
     );
 
@@ -93,7 +93,7 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             select t.content
               from PostEntity p
               join p.tags t
-             where p.user.kakaoId = :kakaoId
+             where p.user.id = :userId
                and p.group.id = :groupId
                and p.theme = FRIENDS
              group by t.id, t.content
@@ -101,10 +101,8 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             """)
     List<String> findFrequentlyUsedFriendTagContents(
             @Param("groupId") Long groupId,
-            @Param("kakaoId") String kakaoId,
+            @Param("userId") Long userId,
             Pageable pageable
     );
 
-    @EntityGraph(attributePaths = "tags")
-    List<PostEntity> findByUserIdAndContentStartingWith(Long userId, String contentPrefix);
 }

@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("local")
 public class LocalGroupManagementService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final char[] INVITE_CODE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".toCharArray();
     private static final int INVITE_CODE_RANDOM_LENGTH = 5;
     private static final int INVITE_CODE_GENERATION_ATTEMPTS = 10;
@@ -35,8 +34,8 @@ public class LocalGroupManagementService {
     }
 
     @Transactional
-    public GroupListResult.Group createGroup(String name) {
-        AppUserEntity creator = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
+    public GroupListResult.Group createGroup(Long userId, String name) {
+        AppUserEntity creator = appUserJpaRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create(name.trim(), generateInviteCode()));
         GroupMemberEntity member = groupMemberJpaRepository.save(GroupMemberEntity.create(group, creator));
@@ -45,10 +44,10 @@ public class LocalGroupManagementService {
     }
 
     @Transactional
-    public GroupListResult.Group joinGroupByInviteCode(String inviteCode) {
+    public GroupListResult.Group joinGroupByInviteCode(Long userId, String inviteCode) {
         FriendGroupEntity group = friendGroupJpaRepository.findByInviteCode(normalizeInviteCode(inviteCode))
                 .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_NOT_FOUND));
-        AppUserEntity user = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
+        AppUserEntity user = appUserJpaRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         if (groupMemberJpaRepository.existsByGroupIdAndUserId(group.getId(), user.getId())) {
@@ -62,8 +61,8 @@ public class LocalGroupManagementService {
     }
 
     @Transactional
-    public void leaveGroup(Long groupId) {
-        GroupMemberEntity groupMember = groupMemberJpaRepository.findByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)
+    public void leaveGroup(Long userId, Long groupId) {
+        GroupMemberEntity groupMember = groupMemberJpaRepository.findByGroupIdAndUserId(groupId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_ACCESS_DENIED));
 
         groupMemberJpaRepository.delete(groupMember);

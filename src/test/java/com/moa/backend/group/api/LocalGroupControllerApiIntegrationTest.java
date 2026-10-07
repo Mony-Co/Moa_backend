@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import com.moa.backend.personalfeed.infrastructure.persistence.AppUserEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.AppUserJpaRepository;
@@ -28,7 +30,9 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,9 +58,44 @@ class LocalGroupControllerApiIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    private MockMvc unauthenticatedMockMvc;
+    private Long currentUserId;
+
     @BeforeEach
     void setUp() {
-        appUserJpaRepository.save(AppUserEntity.create("local-demo-user", "모아 데모"));
+        currentUserId = appUserJpaRepository.save(AppUserEntity.create("test-user", "테스트 사용자")).getId();
+        unauthenticatedMockMvc = mockMvc;
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(jwt().jwt(builder -> builder.subject(currentUserId.toString()))))
+                .build();
+    }
+
+    @Test
+    void rejectsGroupRequestsWithoutALogin() throws Exception {
+        unauthenticatedMockMvc.perform(get("/api/v1/groups"))
+                .andExpect(status().isUnauthorized());
+        unauthenticatedMockMvc.perform(post("/api/v1/groups")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"새 그룹\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void doesNotExposeAnotherUsersGroupsOrFeed() throws Exception {
+        AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-user", "다른 사용자"));
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("다른 사용자의 그룹", "MOAOTHER"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, otherUser));
+
+        mockMvc.perform(get("/api/v1/groups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.groups").isEmpty());
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("GROUP_ACCESS_DENIED"));
     }
 
     @Test
@@ -70,7 +109,7 @@ class LocalGroupControllerApiIntegrationTest {
                 .andExpect(jsonPath("$.data.id").isNumber())
                 .andExpect(jsonPath("$.data.name").value("새 친구 그룹"))
                 .andExpect(jsonPath("$.data.inviteCode").isString())
-                .andExpect(jsonPath("$.data.members[0].nickname").value("모아 데모"));
+                .andExpect(jsonPath("$.data.members[0].nickname").value("테스트 사용자"));
     }
 
     @Test
@@ -87,7 +126,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void createsAGroupPostForTheCurrentMember() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPOST1"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 
@@ -116,7 +155,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void ownerCanUpdateAndDeleteFriendPost() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAEDIT"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         String createdPost = mockMvc.perform(post("/api/v1/groups/{groupId}/posts", group.getId())
@@ -159,7 +198,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void deletingFriendPostRemovesCommentsAndReactions() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOARELATED"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "함께한 글", Instant.now()));
@@ -184,7 +223,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void otherMemberCannotUpdateOrDeleteFriendPost() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-user", "다른 멤버"));
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAOTHER"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
@@ -205,7 +244,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void formerMemberCannotDeleteOwnFriendPost() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAFORMER"));
         PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "남겨진 글", Instant.now()));
 
@@ -215,7 +254,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void rejectsInvalidFriendPostUpdate() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAINVALID"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "기존 글", Instant.now()));
@@ -231,7 +270,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void uploadsAndServesAPhotoForItsGroupPost() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPHOTO"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 
@@ -269,7 +308,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void rejectsUploadingAnUnsupportedFriendPostPhoto() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPHOTOFAIL"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         String createdPost = mockMvc.perform(post("/api/v1/groups/{groupId}/posts", group.getId())
@@ -292,7 +331,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void ownerCanRemoveFriendPostPhotoWithoutDeletingThePost() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAPHOTOREMOVE"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "사진 수정", Instant.now()));
@@ -312,7 +351,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void rejectsUploadingAPhotoWhenTheCurrentUserIsNotAGroupMember() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("비공개 그룹", "MOAPHOTODENIED"));
         PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "접근할 수 없는 글", Instant.now()));
         MockMultipartFile photo = new MockMultipartFile(
@@ -343,7 +382,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void createsAnEmotionShareWhenTheContentIsEmpty() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAEMOTION"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 
@@ -365,7 +404,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void rejectsCreatingAPostWithoutAnEmotion() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAEMPTY"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 
@@ -390,7 +429,7 @@ class LocalGroupControllerApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(group.getId()))
                 .andExpect(jsonPath("$.data.name").value("함께하는 친구들"))
-                .andExpect(jsonPath("$.data.members[0].nickname").value("모아 데모"));
+                .andExpect(jsonPath("$.data.members[0].nickname").value("테스트 사용자"));
     }
 
     @Test
@@ -406,7 +445,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void rejectsJoiningAGroupTheCurrentUserAlreadyBelongsTo() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOA11111"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 
@@ -449,7 +488,7 @@ class LocalGroupControllerApiIntegrationTest {
 
     @Test
     void leavesAGroupAndPreventsFurtherFeedAccess() throws Exception {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOALEAVE"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
 

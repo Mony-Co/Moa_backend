@@ -5,7 +5,6 @@ import com.moa.backend.common.exception.ErrorCode;
 import com.moa.backend.personalfeed.infrastructure.persistence.MainEmotionJpaRepository;
 import com.moa.backend.personalfeed.infrastructure.persistence.PostEntity;
 import com.moa.backend.personalfeed.infrastructure.persistence.PostJpaRepository;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashSet;
@@ -19,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("local")
 public class LocalPersonalFeedQueryService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final String EMPTY_PERSONAL_FEED_MESSAGE = "해당 날짜에 작성된 감정 조각이 없어요";
     private static final int RECOMMENDED_TAG_LIMIT = 8;
 
@@ -36,6 +34,7 @@ public class LocalPersonalFeedQueryService {
 
     @Transactional(readOnly = true)
     public PersonalFeedResult getPersonalFeed(
+            Long userId,
             LocalDate startDate,
             LocalDate endDate
     ) {
@@ -45,13 +44,13 @@ public class LocalPersonalFeedQueryService {
 
         List<PostEntity> personalPosts = postJpaRepository
                 .findPersonalFeed(
-                        DEMO_KAKAO_ID,
+                        userId,
                         startDate.atStartOfDay(ZoneOffset.UTC).toInstant(),
                         endDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()
         );
         Set<Long> representativePostIds = new HashSet<>(mainEmotionJpaRepository
-                .findSelectedPostIdsByUserKakaoIdAndDateBetween(
-                        DEMO_KAKAO_ID,
+                .findSelectedPostIdsByUserIdAndDateBetween(
+                        userId,
                         startDate,
                         endDate
                 ));
@@ -68,9 +67,9 @@ public class LocalPersonalFeedQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<String> getRecommendedTags() {
+    public List<String> getRecommendedTags(Long userId) {
         return postJpaRepository.findFrequentlyUsedPersonalTagContents(
-                DEMO_KAKAO_ID,
+                userId,
                 PageRequest.of(0, RECOMMENDED_TAG_LIMIT)
         );
     }

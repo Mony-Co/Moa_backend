@@ -54,11 +54,14 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
+    private Long userId;
+
     @BeforeEach
     void setUp() {
         AppUserEntity user = appUserJpaRepository.save(
-                AppUserEntity.create("local-demo-user", "테스트 사용자")
+                AppUserEntity.create("test-user", "테스트 사용자")
         );
+        userId = user.getId();
         LocalDate today = LocalDate.now();
         createPost(user, "JOY", "오늘의 첫 기록", today, 9, List.of("산책", "일상"));
         createPost(user, "CALM", "오늘의 두 번째 기록", today, 18, List.of("휴식", "마음"));
@@ -75,7 +78,7 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     void returnsTwoPersonalPostsForToday() {
         LocalDate today = LocalDate.now();
 
-        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(today, today);
+        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(userId, today, today);
 
         assertThat(result.getStartDate()).isEqualTo(today);
         assertThat(result.getEndDate()).isEqualTo(today);
@@ -92,7 +95,7 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     void providesPostsForSeveralDatesWithDifferentEmotions() {
         LocalDate today = LocalDate.now();
 
-        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(today.minusDays(5), today);
+        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(userId, today.minusDays(5), today);
 
         assertThat(result.getPosts())
                 .extracting(PersonalFeedResult.Post::getRecordDate)
@@ -110,7 +113,7 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     void returnsAnEmptyFeedMessageWhenNoPostsExistForTheRequestedDate() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
 
-        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(tomorrow, tomorrow);
+        PersonalFeedResult result = localPersonalFeedQueryService.getPersonalFeed(userId, tomorrow, tomorrow);
 
         assertThat(result.getPosts()).isEmpty();
         assertThat(result.getEmptyMessage()).isEqualTo("해당 날짜에 작성된 감정 조각이 없어요");
@@ -119,17 +122,17 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     @Test
     void replacesTheRepresentativeEmotionForTheSameDate() {
         LocalDate today = LocalDate.now();
-        PersonalFeedResult feed = localPersonalFeedQueryService.getPersonalFeed(today, today);
+        PersonalFeedResult feed = localPersonalFeedQueryService.getPersonalFeed(userId, today, today);
         Long firstPostId = feed.getPosts().getFirst().getId();
         Long secondPostId = feed.getPosts().get(1).getId();
 
-        localRepresentativeEmotionService.selectRepresentativeEmotion(firstPostId);
-        localRepresentativeEmotionService.selectRepresentativeEmotion(secondPostId);
+        localRepresentativeEmotionService.selectRepresentativeEmotion(userId, firstPostId);
+        localRepresentativeEmotionService.selectRepresentativeEmotion(userId, secondPostId);
 
         assertThat(mainEmotionJpaRepository.findAll()).hasSize(1);
         assertThat(mainEmotionJpaRepository.findAll().getFirst().getPost().getId())
                 .isEqualTo(secondPostId);
-        assertThat(localPersonalFeedQueryService.getPersonalFeed(today, today).getPosts())
+        assertThat(localPersonalFeedQueryService.getPersonalFeed(userId, today, today).getPosts())
                 .filteredOn(PersonalFeedResult.Post::isRepresentative)
                 .extracting(PersonalFeedResult.Post::getId)
                 .containsExactly(secondPostId);
@@ -138,7 +141,7 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     @Test
     void rejectsSelectingANonexistentPersonalPost() {
         assertThatThrownBy(() -> localRepresentativeEmotionService
-                .selectRepresentativeEmotion(Long.MAX_VALUE))
+                .selectRepresentativeEmotion(userId, Long.MAX_VALUE))
                 .isInstanceOf(BusinessException.class)
                 .extracting(exception -> ((BusinessException) exception).errorCode())
                 .isEqualTo(ErrorCode.POST_NOT_FOUND);
@@ -148,7 +151,7 @@ class LocalPersonalFeedQueryServiceIntegrationTest {
     void rejectsAnInvertedDateRange() {
         LocalDate today = LocalDate.now();
 
-        assertThatThrownBy(() -> localPersonalFeedQueryService.getPersonalFeed(today, today.minusDays(1)))
+        assertThatThrownBy(() -> localPersonalFeedQueryService.getPersonalFeed(userId, today, today.minusDays(1)))
                 .isInstanceOf(BusinessException.class);
     }
 

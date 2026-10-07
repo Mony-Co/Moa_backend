@@ -12,10 +12,10 @@ public interface GroupMemberJpaRepository extends JpaRepository<GroupMemberEntit
     @Query("""
             select groupMember
               from GroupMemberEntity groupMember
-             where groupMember.user.kakaoId = :kakaoId
+             where groupMember.user.id = :userId
              order by groupMember.group.createdAt desc, groupMember.group.id desc
             """)
-    List<GroupMemberEntity> findGroupsByUserKakaoId(@Param("kakaoId") String kakaoId);
+    List<GroupMemberEntity> findGroupsByUserId(@Param("userId") Long userId);
 
     @EntityGraph(attributePaths = {"group", "user"})
     List<GroupMemberEntity> findByGroupIdIn(List<Long> groupIds);
@@ -25,9 +25,8 @@ public interface GroupMemberJpaRepository extends JpaRepository<GroupMemberEntit
 
     long countByGroupId(Long groupId);
 
-    Optional<GroupMemberEntity> findByGroupIdAndUserKakaoId(Long groupId, String kakaoId);
+    Optional<GroupMemberEntity> findByGroupIdAndUserId(Long groupId, Long userId);
 
     boolean existsByGroupIdAndUserId(Long groupId, Long userId);
 
-    boolean existsByGroupIdAndUserKakaoId(Long groupId, String kakaoId);
 }

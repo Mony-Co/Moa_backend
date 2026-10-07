@@ -6,12 +6,15 @@ import com.moa.backend.personalfeed.application.LocalPersonalPostManagementServi
 import com.moa.backend.personalfeed.application.LocalRepresentativeEmotionService;
 import com.moa.backend.personalfeed.application.PersonalFeedResult;
 import com.moa.backend.personalfeed.application.RepresentativeEmotionResult;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile("local")
 @RequestMapping("/api/v1/personal-feed")
+@SecurityRequirement(name = "bearerAuth")
 public class LocalPersonalFeedController {
         private final LocalPersonalFeedQueryService localPersonalFeedQueryService;
         private final LocalRepresentativeEmotionService localRepresentativeEmotionService;
@@ -43,35 +47,39 @@ public class LocalPersonalFeedController {
 
         @GetMapping
         ApiResponse<PersonalFeedResult> getPersonalFeed(
+                        @AuthenticationPrincipal Jwt jwt,
                         @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
                         @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
                 return ApiResponse.success(
-                                localPersonalFeedQueryService.getPersonalFeed(startDate, endDate));
+                                localPersonalFeedQueryService.getPersonalFeed(userId(jwt), startDate, endDate));
         }
 
         @GetMapping("/tags/recommendations")
-        ApiResponse<List<String>> getRecommendedTags() {
-                return ApiResponse.success(localPersonalFeedQueryService.getRecommendedTags());
+        ApiResponse<List<String>> getRecommendedTags(@AuthenticationPrincipal Jwt jwt) {
+                return ApiResponse.success(localPersonalFeedQueryService.getRecommendedTags(userId(jwt)));
         }
 
         @PutMapping("/posts/{postId}/representative-emotion")
         ApiResponse<RepresentativeEmotionResult> selectRepresentativeEmotion(
+                        @AuthenticationPrincipal Jwt jwt,
                         @PathVariable("postId") Long postId) {
                 return ApiResponse.success(
-                                localRepresentativeEmotionService.selectRepresentativeEmotion(postId));
+                                localRepresentativeEmotionService.selectRepresentativeEmotion(userId(jwt), postId));
         }
 
         @DeleteMapping("/posts/{postId}/representative-emotion")
-        ApiResponse<Void> clearRepresentativeEmotion(@PathVariable("postId") Long postId) {
-                localRepresentativeEmotionService.clearRepresentativeEmotion(postId);
+        ApiResponse<Void> clearRepresentativeEmotion(@AuthenticationPrincipal Jwt jwt, @PathVariable("postId") Long postId) {
+                localRepresentativeEmotionService.clearRepresentativeEmotion(userId(jwt), postId);
                 return ApiResponse.success(null);
         }
 
         @PostMapping("/posts")
         @ResponseStatus(HttpStatus.CREATED)
         ApiResponse<Long> createPersonalPost(
+                        @AuthenticationPrincipal Jwt jwt,
                         @Valid @RequestBody CreatePersonalPostRequest request) {
                 return ApiResponse.success(localPersonalPostManagementService.createPersonalPost(
+                                userId(jwt),
                                 request.getEmotionCode(),
                                 request.getContent(),
                                 request.getTags(),
@@ -80,9 +88,11 @@ public class LocalPersonalFeedController {
 
         @PatchMapping("/posts/{postId}")
         ApiResponse<Void> updatePersonalPost(
+                        @AuthenticationPrincipal Jwt jwt,
                         @PathVariable("postId") Long postId,
                         @Valid @RequestBody UpdatePersonalPostRequest request) {
                 localPersonalPostManagementService.updatePersonalPost(
+                                userId(jwt),
                                 postId,
                                 request.getEmotionCode(),
                                 request.getContent(),
@@ -92,8 +102,12 @@ public class LocalPersonalFeedController {
         }
 
         @DeleteMapping("/posts/{postId}")
-        ApiResponse<Void> deletePersonalPost(@PathVariable("postId") Long postId) {
-                localPersonalPostManagementService.delete(postId);
+        ApiResponse<Void> deletePersonalPost(@AuthenticationPrincipal Jwt jwt, @PathVariable("postId") Long postId) {
+                localPersonalPostManagementService.delete(userId(jwt), postId);
                 return ApiResponse.success(null);
+        }
+
+        private Long userId(Jwt jwt) {
+                return Long.valueOf(jwt.getSubject());
         }
 }

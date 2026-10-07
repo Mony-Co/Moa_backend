@@ -34,8 +34,15 @@ public class LocalSecurityConfig {
                         .jwt(withDefaults())
                         .authenticationEntryPoint(errorHandler))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/v1/auth/me").authenticated()
-                        .anyRequest().permitAll());
+                        .requestMatchers(
+                                "/api/v1/auth/kakao",
+                                "/api/v1/system/health",
+                                "/actuator/health",
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).permitAll()
+                        .anyRequest().authenticated());
 
         return http.build();
     }

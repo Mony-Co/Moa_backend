@@ -15,11 +15,11 @@ public interface MainEmotionJpaRepository
     @Query("""
             select mainEmotion.post.id
               from MainEmotionEntity mainEmotion
-             where mainEmotion.user.kakaoId = :kakaoId
+             where mainEmotion.user.id = :userId
                and mainEmotion.date between :startDate and :endDate
             """)
-    List<Long> findSelectedPostIdsByUserKakaoIdAndDateBetween(
-            @Param("kakaoId") String kakaoId,
+    List<Long> findSelectedPostIdsByUserIdAndDateBetween(
+            @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
     );

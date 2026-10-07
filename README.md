@@ -52,18 +52,18 @@ Moa JWT는 발급 후 1시간 동안 유효합니다. 만료되면 앱에서 카
 
 입력 오류는 400, 유효하지 않거나 다른 카카오 앱에서 발급된 토큰은 401, 카카오 서비스 오류는 502를 반환합니다. 인증이 필요한 API에 Moa JWT가 없거나 유효하지 않으면 401을 반환합니다. 오류 본문은 `code`, `message`, `fields`, `timestamp` 형식입니다.
 
-기존 `local` 프로필의 개인 피드·그룹 API는 개발용 데모 사용자와 무인증 경로를 계속 사용합니다. 카카오 로그인 사용자를 대상으로 한 피드·그룹 API 연결은 별도 작업이 필요합니다.
+`local` 프로필의 개인 피드·그룹 API도 Moa JWT 인증이 필요합니다. 요청의 JWT에 담긴 사용자 ID로 기록과 그룹 멤버십을 확인하며, 다른 사용자의 개인 기록과 가입하지 않은 그룹에는 접근할 수 없습니다.
 
 ### 로컬 개인 피드 API
 
-`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 로컬 실행 시 사용자·게시글·감정·태그 등의 임시 데이터는 자동으로 만들지 않습니다.
+`bootRun`은 별도 프로필을 지정하지 않은 로컬 실행에서만 `local` 프로필을 활성화합니다. 로컬 실행에서도 데이터를 자동으로 생성하지 않으며, 로그인 후 직접 작성한 데이터만 사용합니다.
 
 - 조회 API: `GET http://localhost:8080/api/v1/personal-feed?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD`
 - 추천 태그 API: `GET http://localhost:8080/api/v1/personal-feed/tags/recommendations` (현재 사용자가 개인 기록에 가장 많이 사용한 태그 상위 8개)
 - 대표 감정 지정 API: `PUT http://localhost:8080/api/v1/personal-feed/posts/{postId}/representative-emotion`
 - 대표 감정을 지정하면 해당 게시글의 기록 날짜에 대한 기존 대표 감정이 교체되며, 피드 응답의 각 게시글에는 `representative` 여부가 포함됩니다.
 - 조회 기간에 개인 기록이 없으면 응답의 `data.emptyMessage`에 `해당 날짜에 작성된 감정 조각이 없어요`를 제공합니다.
-- 이 API는 `local` 프로필에서만 인증 없이 열립니다. 운영 프로필에서는 노출되지 않으며, 운영용 피드 API를 추가할 때 인증 사용자 기준으로 연결해야 합니다.
+- 이 API는 `local` 프로필에서만 노출되며 Moa JWT가 필요합니다. 운영 프로필에서는 아직 노출되지 않습니다.
 
 ## 테스트
 

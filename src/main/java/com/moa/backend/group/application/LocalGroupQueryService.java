@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("local")
 public class LocalGroupQueryService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final int RECOMMENDED_TAG_LIMIT = 8;
 
     private final GroupMemberJpaRepository groupMemberJpaRepository;
@@ -29,8 +28,8 @@ public class LocalGroupQueryService {
     }
 
     @Transactional(readOnly = true)
-    public GroupListResult getGroups() {
-        List<GroupMemberEntity> groupMembers = groupMemberJpaRepository.findGroupsByUserKakaoId(DEMO_KAKAO_ID);
+    public GroupListResult getGroups(Long userId) {
+        List<GroupMemberEntity> groupMembers = groupMemberJpaRepository.findGroupsByUserId(userId);
         List<Long> groupIds = groupMembers.stream().map(groupMember -> groupMember.getGroup().getId()).toList();
         Map<Long, List<GroupMemberEntity>> membersByGroupId = groupMemberJpaRepository.findByGroupIdIn(groupIds).stream()
                 .collect(Collectors.groupingBy(groupMember -> groupMember.getGroup().getId()));
@@ -52,30 +51,30 @@ public class LocalGroupQueryService {
     }
 
     @Transactional(readOnly = true)
-    public GroupFeedResult getGroupFeed(Long groupId) {
-        if (!groupMemberJpaRepository.existsByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)) {
+    public GroupFeedResult getGroupFeed(Long userId, Long groupId) {
+        if (!groupMemberJpaRepository.existsByGroupIdAndUserId(groupId, userId)) {
             throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
         }
 
         List<GroupFeedResult.Post> posts = postJpaRepository.findFriendFeedByGroupId(groupId).stream()
-                .map(this::toPost)
+                .map(post -> toPost(post, userId))
                 .toList();
         return new GroupFeedResult(groupId, posts);
     }
 
     @Transactional(readOnly = true)
-    public List<String> getRecommendedTags(Long groupId) {
-        if (!groupMemberJpaRepository.existsByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)) {
+    public List<String> getRecommendedTags(Long userId, Long groupId) {
+        if (!groupMemberJpaRepository.existsByGroupIdAndUserId(groupId, userId)) {
             throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
         }
         return postJpaRepository.findFrequentlyUsedFriendTagContents(
                 groupId,
-                DEMO_KAKAO_ID,
+                userId,
                 PageRequest.of(0, RECOMMENDED_TAG_LIMIT)
         );
     }
 
-    private GroupFeedResult.Post toPost(PostEntity post) {
+    private GroupFeedResult.Post toPost(PostEntity post, Long userId) {
         return new GroupFeedResult.Post(
                 post.getId(),
                 new GroupFeedResult.Author(
@@ -83,7 +82,7 @@ public class LocalGroupQueryService {
                         post.getUser().getNickname(),
                         post.getUser().getProfileImageUrl()
                 ),
-                DEMO_KAKAO_ID.equals(post.getUser().getKakaoId()),
+                userId.equals(post.getUser().getId()),
                 post.getEmotions().stream()
                         .map(emotion -> emotion.getEmotionName())
                         .findFirst()

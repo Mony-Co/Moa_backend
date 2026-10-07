@@ -40,9 +40,11 @@ class LocalGroupManagementServiceIntegrationTest {
     @Autowired
     private GroupMemberJpaRepository groupMemberJpaRepository;
 
+    private Long userId;
+
     @BeforeEach
     void setUp() {
-        appUserJpaRepository.save(AppUserEntity.create("local-demo-user", "모아 데모"));
+        userId = appUserJpaRepository.save(AppUserEntity.create("test-user", "테스트 사용자")).getId();
     }
 
     @AfterEach
@@ -75,13 +77,13 @@ class LocalGroupManagementServiceIntegrationTest {
 
     @Test
     void leavesOnlyTheCurrentUsersGroupMembership() {
-        AppUserEntity currentUser = appUserJpaRepository.findByKakaoId("local-demo-user").orElseThrow();
+        AppUserEntity currentUser = appUserJpaRepository.findById(userId).orElseThrow();
         AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-user", "다른 사용자"));
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOALEAVE"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
         groupMemberJpaRepository.save(GroupMemberEntity.create(group, otherUser));
 
-        localGroupManagementService.leaveGroup(group.getId());
+        localGroupManagementService.leaveGroup(userId, group.getId());
 
         assertThat(groupMemberJpaRepository.existsByGroupIdAndUserId(group.getId(), currentUser.getId())).isFalse();
         assertThat(groupMemberJpaRepository.existsByGroupIdAndUserId(group.getId(), otherUser.getId())).isTrue();
@@ -92,7 +94,7 @@ class LocalGroupManagementServiceIntegrationTest {
             ready.countDown();
             start.await();
             try {
-                localGroupManagementService.joinGroupByInviteCode("MOA77777");
+                localGroupManagementService.joinGroupByInviteCode(userId, "MOA77777");
                 return null;
             } catch (BusinessException exception) {
                 return exception.errorCode();

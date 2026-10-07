@@ -57,10 +57,12 @@ class LocalGroupQueryServiceIntegrationTest {
     private EntityManager entityManager;
 
     private FriendGroupEntity memberGroup;
+    private Long userId;
 
     @BeforeEach
     void setUp() {
-        AppUserEntity demoUser = appUserJpaRepository.save(AppUserEntity.create("local-demo-user", "모아 데모"));
+        AppUserEntity demoUser = appUserJpaRepository.save(AppUserEntity.create("test-user", "테스트 사용자"));
+        userId = demoUser.getId();
         AppUserEntity friend = appUserJpaRepository.save(AppUserEntity.create("friend-user", "친구"));
         memberGroup = friendGroupJpaRepository.save(FriendGroupEntity.create("모아 메이트", "MOA104"));
         groupMemberJpaRepository.save(GroupMemberEntity.create(memberGroup, demoUser));
@@ -81,19 +83,19 @@ class LocalGroupQueryServiceIntegrationTest {
 
     @Test
     void returnsOnlyGroupsTheCurrentUserBelongsToWithTheirMembers() {
-        GroupListResult result = localGroupQueryService.getGroups();
+        GroupListResult result = localGroupQueryService.getGroups(userId);
 
         assertThat(result.getGroups()).singleElement().satisfies(group -> {
             assertThat(group.getId()).isEqualTo(memberGroup.getId());
             assertThat(group.getName()).isEqualTo("모아 메이트");
             assertThat(group.getMembers()).extracting(GroupListResult.Member::getNickname)
-                    .containsExactlyInAnyOrder("모아 데모", "친구");
+                    .containsExactlyInAnyOrder("테스트 사용자", "친구");
         });
     }
 
     @Test
     void returnsFriendPostsForAGroupTheCurrentUserBelongsTo() {
-        GroupFeedResult result = localGroupQueryService.getGroupFeed(memberGroup.getId());
+        GroupFeedResult result = localGroupQueryService.getGroupFeed(userId, memberGroup.getId());
 
         assertThat(result.getGroupId()).isEqualTo(memberGroup.getId());
         assertThat(result.getPosts()).singleElement().satisfies(post -> {
@@ -108,7 +110,7 @@ class LocalGroupQueryServiceIntegrationTest {
     void rejectsReadingAGroupTheCurrentUserDoesNotBelongTo() {
         FriendGroupEntity privateGroup = friendGroupJpaRepository.save(FriendGroupEntity.create("비공개 그룹", "PRIVATE"));
 
-        assertThatThrownBy(() -> localGroupQueryService.getGroupFeed(privateGroup.getId()))
+        assertThatThrownBy(() -> localGroupQueryService.getGroupFeed(userId, privateGroup.getId()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(exception -> ((BusinessException) exception).errorCode())
                 .isEqualTo(ErrorCode.GROUP_ACCESS_DENIED);

@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("local")
 public class LocalRepresentativeEmotionService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
 
     private final PostJpaRepository postJpaRepository;
     private final MainEmotionJpaRepository mainEmotionJpaRepository;
@@ -29,9 +28,9 @@ public class LocalRepresentativeEmotionService {
     }
 
     @Transactional
-    public RepresentativeEmotionResult selectRepresentativeEmotion(Long postId) {
+    public RepresentativeEmotionResult selectRepresentativeEmotion(Long userId, Long postId) {
         PostEntity post = postJpaRepository
-                .findPersonalPostByIdAndUserKakaoId(postId, DEMO_KAKAO_ID)
+                .findPersonalPostByIdAndUserId(postId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
         LocalDate recordDate = post.getCreatedAt()
                 .atZone(ZoneOffset.UTC)
@@ -54,9 +53,9 @@ public class LocalRepresentativeEmotionService {
     }
 
     @Transactional
-    public void clearRepresentativeEmotion(Long postId) {
+    public void clearRepresentativeEmotion(Long userId, Long postId) {
         PostEntity post = postJpaRepository
-                .findPersonalPostByIdAndUserKakaoId(postId, DEMO_KAKAO_ID)
+                .findPersonalPostByIdAndUserId(postId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
         LocalDate recordDate = post.getCreatedAt()
                 .atZone(ZoneOffset.UTC)

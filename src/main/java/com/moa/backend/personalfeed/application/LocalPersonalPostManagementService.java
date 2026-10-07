@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Profile("local")
 public class LocalPersonalPostManagementService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final Set<String> EMOTION_CODES = Set.of(
             "JOY",
             "SADNESS",
@@ -55,13 +54,14 @@ public class LocalPersonalPostManagementService {
 
     @Transactional
     public Long createPersonalPost(
+            Long userId,
             String emotionCode,
             String content,
             List<String> tags,
             String photoUrl
     ) {
-        AppUserEntity user = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
-                .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        AppUserEntity user = appUserJpaRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         String normalizedEmotionCode = normalizeEmotionCode(emotionCode);
         PostEntity post = postJpaRepository.save(PostEntity.createPersonal(
                 user,
@@ -85,13 +85,14 @@ public class LocalPersonalPostManagementService {
 
     @Transactional
     public void updatePersonalPost(
+            Long userId,
             Long postId,
             String emotionCode,
             String content,
             List<String> tags,
             String photoUrl
     ) {
-        PostEntity post = findOwnedPost(postId);
+        PostEntity post = findOwnedPost(userId, postId);
         String normalizedEmotionCode = normalizeEmotionCode(emotionCode);
         post.getEmotions().stream()
                 .findFirst()
@@ -128,8 +129,8 @@ public class LocalPersonalPostManagementService {
     }
 
     @Transactional
-    public void delete(Long postId) {
-        PostEntity post = findOwnedPost(postId);
+    public void delete(Long userId, Long postId) {
+        PostEntity post = findOwnedPost(userId, postId);
         LocalDate recordDate = post.getCreatedAt().atZone(ZoneOffset.UTC).toLocalDate();
         mainEmotionJpaRepository.findByUserIdAndDate(post.getUser().getId(), recordDate)
                 .filter(mainEmotion -> mainEmotion.getPost().getId().equals(postId))
@@ -140,8 +141,8 @@ public class LocalPersonalPostManagementService {
         postJpaRepository.delete(post);
     }
 
-    private PostEntity findOwnedPost(Long postId) {
-        return postJpaRepository.findPersonalPostByIdAndUserKakaoId(postId, DEMO_KAKAO_ID)
+    private PostEntity findOwnedPost(Long userId, Long postId) {
+        return postJpaRepository.findPersonalPostByIdAndUserId(postId, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
     }
 }

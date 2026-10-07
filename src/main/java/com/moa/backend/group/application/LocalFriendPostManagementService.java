@@ -31,7 +31,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Service
 @Profile("local")
 public class LocalFriendPostManagementService {
-    private static final String DEMO_KAKAO_ID = "local-demo-user";
     private static final Set<String> EMOTION_CODES = Set.of("JOY", "SADNESS", "ANGER", "ANXIETY", "CALM", "TIRED");
 
     private final AppUserJpaRepository appUserJpaRepository;
@@ -67,8 +66,8 @@ public class LocalFriendPostManagementService {
     }
 
     @Transactional
-    public Long createFriendPost(Long groupId, String emotionCode, String content, List<String> tags, String photoUrl) {
-        AppUserEntity user = appUserJpaRepository.findByKakaoId(DEMO_KAKAO_ID)
+    public Long createFriendPost(Long userId, Long groupId, String emotionCode, String content, List<String> tags, String photoUrl) {
+        AppUserEntity user = appUserJpaRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         FriendGroupEntity group = friendGroupJpaRepository.findById(groupId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.GROUP_NOT_FOUND));
@@ -88,8 +87,8 @@ public class LocalFriendPostManagementService {
     }
 
     @Transactional
-    public void updateFriendPost(Long groupId, Long postId, String emotionCode, String content, List<String> tags) {
-        PostEntity post = findOwnedFriendPost(groupId, postId);
+    public void updateFriendPost(Long userId, Long groupId, Long postId, String emotionCode, String content, List<String> tags) {
+        PostEntity post = findOwnedFriendPost(userId, groupId, postId);
         String normalizedEmotionCode = normalizeEmotionCode(emotionCode);
         post.getEmotions().stream()
                 .findFirst()
@@ -107,8 +106,8 @@ public class LocalFriendPostManagementService {
     }
 
     @Transactional
-    public void deleteFriendPost(Long groupId, Long postId) {
-        PostEntity post = findOwnedFriendPost(groupId, postId);
+    public void deleteFriendPost(Long userId, Long groupId, Long postId) {
+        PostEntity post = findOwnedFriendPost(userId, groupId, postId);
         String storedFileName = extractStoredFileName(groupId, postId, post.getPhotoUrl());
         commentJpaRepository.deleteAllByPostId(postId);
         reactionJpaRepository.deleteAllByPostId(postId);
@@ -120,16 +119,16 @@ public class LocalFriendPostManagementService {
     }
 
     @Transactional
-    public void deleteFriendPostPhoto(Long groupId, Long postId) {
-        PostEntity post = findOwnedFriendPost(groupId, postId);
+    public void deleteFriendPostPhoto(Long userId, Long groupId, Long postId) {
+        PostEntity post = findOwnedFriendPost(userId, groupId, postId);
         String storedFileName = extractStoredFileName(groupId, postId, post.getPhotoUrl());
         post.updatePhotoUrl(null);
         registerPhotoDeletion(storedFileName);
     }
 
     @Transactional
-    public FriendPostPhotoResult uploadFriendPostPhoto(Long groupId, Long postId, org.springframework.web.multipart.MultipartFile photo) {
-        PostEntity post = findOwnedFriendPost(groupId, postId);
+    public FriendPostPhotoResult uploadFriendPostPhoto(Long userId, Long groupId, Long postId, org.springframework.web.multipart.MultipartFile photo) {
+        PostEntity post = findOwnedFriendPost(userId, groupId, postId);
         LocalFriendPostPhotoStorage.StoredPhoto storedPhoto = localFriendPostPhotoStorage.store(photo);
         String previousFileName = extractStoredFileName(groupId, postId, post.getPhotoUrl());
         String photoUrl = photoUrl(groupId, postId, storedPhoto.getFileName());
@@ -139,8 +138,8 @@ public class LocalFriendPostManagementService {
     }
 
     @Transactional(readOnly = true)
-    public FriendPostPhotoFile loadFriendPostPhoto(Long groupId, Long postId, String fileName) {
-        ensureCurrentUserIsGroupMember(groupId);
+    public FriendPostPhotoFile loadFriendPostPhoto(Long userId, Long groupId, Long postId, String fileName) {
+        ensureCurrentUserIsGroupMember(userId, groupId);
         PostEntity post = postJpaRepository.findFriendPostByIdAndGroupId(postId, groupId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
         if (!photoUrl(groupId, postId, fileName).equals(post.getPhotoUrl())) {
@@ -150,18 +149,18 @@ public class LocalFriendPostManagementService {
         return new FriendPostPhotoFile(resource, localFriendPostPhotoStorage.contentType(fileName));
     }
 
-    private PostEntity findOwnedFriendPost(Long groupId, Long postId) {
-        ensureCurrentUserIsGroupMember(groupId);
+    private PostEntity findOwnedFriendPost(Long userId, Long groupId, Long postId) {
+        ensureCurrentUserIsGroupMember(userId, groupId);
         PostEntity post = postJpaRepository.findFriendPostByIdAndGroupId(postId, groupId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!DEMO_KAKAO_ID.equals(post.getUser().getKakaoId())) {
+        if (!userId.equals(post.getUser().getId())) {
             throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
         }
         return post;
     }
 
-    private void ensureCurrentUserIsGroupMember(Long groupId) {
-        if (!groupMemberJpaRepository.existsByGroupIdAndUserKakaoId(groupId, DEMO_KAKAO_ID)) {
+    private void ensureCurrentUserIsGroupMember(Long userId, Long groupId) {
+        if (!groupMemberJpaRepository.existsByGroupIdAndUserId(groupId, userId)) {
             throw new BusinessException(ErrorCode.GROUP_ACCESS_DENIED);
         }
     }
