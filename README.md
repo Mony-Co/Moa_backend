@@ -87,6 +87,24 @@ API·서비스 테스트는 PostgreSQL 호환 모드의 인메모리 H2를 사�
 
 ## 현재 구현 범위
 
+### 친구 글 공감 API (local 프로필)
+
+인증된 현재 그룹 멤버는 `POST /api/v1/groups/{groupId}/posts/{postId}/reaction`에 `{"reactionType":"LIKE"}`를 보내 공감을 선택합니다. 종류는 `LIKE`(좋아요), `CHEER`(응원), `HUG`(안아주기)이며 한 글에 여러 종류를 함께 남길 수 있습니다. 같은 종류를 다시 보내면 해당 공감만 취소됩니다. 응답의 `data`에는 `postId`, 내가 선택한 `myReactionTypes` 배열, `reactionCount`, 종류별 `reactionCounts`가 포함됩니다. 그룹 피드의 각 글에도 `myReactionTypes`, `reactionCount`, `reactionCounts`가 포함됩니다. 미인증은 401, 그룹 멤버가 아니면 403, 그룹의 친구 글이 아니면 404, 잘못된 종류는 400입니다. 응답 `timestamp`와 피드 `createdAt`은 UTC 기준 ISO 8601 형식입니다.
+
+기존 반응 데이터에는 종류 정보가 없어 마이그레이션 후 `REACTION_TYPE`이 `null`로 남습니다. 기존 행은 전체 반응 수에는 포함되지만 종류별 수에는 포함되지 않습니다.
+
+### 친구 글 댓글 API (local 프로필)
+
+현재 그룹 멤버는 `/api/v1/groups/{groupId}/posts/{postId}/comments`에서 댓글을 등록(`POST`)하고 작성 시간순으로 조회(`GET`)할 수 있습니다. 댓글 작성자는 `/{commentId}`에서 내용만 수정(`PATCH`)하거나 삭제(`DELETE`)할 수 있습니다. 등록·수정 요청 본문은 `{"content":"응원해!"}`이며 빈 내용은 400을 반환합니다.
+
+댓글 응답에는 작성자 닉네임·프로필 이미지, 본인 작성 여부, 내용, 생성·수정 시간이 포함됩니다. 그룹 피드의 각 글에는 `commentCount`가 포함됩니다. 미인증은 401, 현재 그룹 멤버가 아니면 403, 그룹의 친구 글이나 댓글을 찾을 수 없으면 404입니다. 생성·수정 시간은 UTC ISO 8601 형식입니다.
+
+### 친구 질문 API (local 프로필)
+
+현재 그룹 멤버는 `POST /api/v1/groups/{groupId}/questions`에 `{"content":"오늘 어땠어?","recipientIds":[2,3]}`을 보내 질문을 등록할 수 있습니다. 대상은 본인을 제외한 현재 그룹 멤버 1~4명이며, 중복 ID·그룹 밖 사용자·빈 질문·300자 초과 질문은 400을 반환합니다. 등록 응답은 201이고 `data`에 질문 ID, 그룹 ID, 작성자, 내용, 수신자 ID·이름, `answerCount`, 생성 시간을 포함합니다.
+
+`GET /api/v1/groups/{groupId}/questions`는 최신 질문부터 `data.questions`로 반환합니다. 질문은 그룹의 현재 멤버 모두에게 보이며, 그룹 탈퇴 뒤에는 등록과 조회 모두 403입니다. 두 API 모두 Moa JWT가 필요하고 미인증 요청은 401입니다. `createdAt`은 UTC ISO 8601 형식입니다.
+
 - API 공통 성공/오류 응답
 - 기본 보안 정책과 공개 상태 확인 API
 - 카카오 액세스 토큰 검증, 사용자 가입·로그인, Moa JWT 발급·검증

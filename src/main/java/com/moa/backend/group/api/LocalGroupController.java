@@ -1,10 +1,12 @@
 package com.moa.backend.group.api;
 
 import com.moa.backend.common.api.ApiResponse;
+import com.moa.backend.group.application.FriendPostReactionResult;
 import com.moa.backend.group.application.GroupFeedResult;
 import com.moa.backend.group.application.GroupListResult;
 import com.moa.backend.group.application.FriendPostPhotoResult;
 import com.moa.backend.group.application.LocalFriendPostManagementService;
+import com.moa.backend.group.application.LocalFriendPostReactionService;
 import com.moa.backend.group.application.LocalGroupManagementService;
 import com.moa.backend.group.application.LocalGroupQueryService;
 import jakarta.validation.Valid;
@@ -40,15 +42,18 @@ public class LocalGroupController {
     private final LocalGroupManagementService localGroupManagementService;
     private final LocalGroupQueryService localGroupQueryService;
     private final LocalFriendPostManagementService localFriendPostManagementService;
+    private final LocalFriendPostReactionService localFriendPostReactionService;
 
     public LocalGroupController(
             LocalGroupManagementService localGroupManagementService,
             LocalGroupQueryService localGroupQueryService,
-            LocalFriendPostManagementService localFriendPostManagementService
+            LocalFriendPostManagementService localFriendPostManagementService,
+            LocalFriendPostReactionService localFriendPostReactionService
     ) {
         this.localGroupManagementService = localGroupManagementService;
         this.localGroupQueryService = localGroupQueryService;
         this.localFriendPostManagementService = localFriendPostManagementService;
+        this.localFriendPostReactionService = localFriendPostReactionService;
     }
 
     @PostMapping
@@ -90,6 +95,20 @@ public class LocalGroupController {
     ApiResponse<Void> deleteFriendPost(@AuthenticationPrincipal Jwt jwt, @PathVariable("groupId") Long groupId, @PathVariable("postId") Long postId) {
         localFriendPostManagementService.deleteFriendPost(userId(jwt), groupId, postId);
         return ApiResponse.success(null);
+    }
+
+    @PostMapping("/{groupId}/posts/{postId}/reaction")
+    @Operation(
+            summary = "친구 글 공감 선택",
+            description = "현재 그룹 멤버가 LIKE, CHEER, HUG를 각각 선택할 수 있습니다. 같은 공감을 다시 선택하면 해당 공감만 취소됩니다."
+    )
+    ApiResponse<FriendPostReactionResult> selectFriendPostReaction(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable("groupId") Long groupId,
+            @PathVariable("postId") Long postId,
+            @Valid @RequestBody SelectFriendPostReactionRequest request
+    ) {
+        return ApiResponse.success(localFriendPostReactionService.selectReaction(userId(jwt), groupId, postId, request.getReactionType()));
     }
 
     @DeleteMapping("/{groupId}/posts/{postId}/photo")

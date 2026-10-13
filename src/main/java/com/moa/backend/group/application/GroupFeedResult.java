@@ -1,9 +1,11 @@
 package com.moa.backend.group.application;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
+import com.moa.backend.group.domain.ReactionType;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 @Getter
 @AllArgsConstructor
@@ -21,6 +23,10 @@ public class GroupFeedResult {
         private final String content;
         private final String photoUrl;
         private final List<String> tags;
+        private final long reactionCount;
+        private final Map<ReactionType, Long> reactionCounts;
+        private final List<ReactionType> myReactionTypes;
+        private final long commentCount;
         private final Instant createdAt;
 
     }

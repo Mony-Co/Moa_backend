@@ -1,5 +1,8 @@
 package com.moa.backend.personalfeed.infrastructure.persistence;
 
+import com.moa.backend.common.exception.BusinessException;
+import com.moa.backend.common.exception.ErrorCode;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,10 +11,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "QUESTION")
@@ -38,7 +44,27 @@ public class QuestionEntity {
     @Column(name = "UPDATED_AT", nullable = false)
     private Instant updatedAt;
 
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<QuestionRecipientEntity> recipients = new ArrayList<>();
+
     protected QuestionEntity() {
+    }
+
+    private QuestionEntity(FriendGroupEntity group, AppUserEntity user, String content) {
+        this.group = group;
+        this.user = user;
+        this.content = content;
+    }
+
+    public static QuestionEntity create(FriendGroupEntity group, AppUserEntity user, String content) {
+        return new QuestionEntity(group, user, content);
+    }
+
+    public void addRecipient(AppUserEntity recipient) {
+        if (user.getId().equals(recipient.getId()) || recipients.stream().anyMatch(item -> item.getUser().getId().equals(recipient.getId()))) {
+            throw new BusinessException(ErrorCode.INVALID_QUESTION_RECIPIENT);
+        }
+        recipients.add(QuestionRecipientEntity.create(this, recipient));
     }
 
     @PrePersist
@@ -51,5 +77,29 @@ public class QuestionEntity {
     @PreUpdate
     void preUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public FriendGroupEntity getGroup() {
+        return group;
+    }
+
+    public AppUserEntity getUser() {
+        return user;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public List<QuestionRecipientEntity> getRecipients() {
+        return List.copyOf(recipients);
     }
 }

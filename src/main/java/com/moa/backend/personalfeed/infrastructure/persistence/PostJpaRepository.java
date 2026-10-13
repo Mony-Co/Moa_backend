@@ -1,11 +1,13 @@
 package com.moa.backend.personalfeed.infrastructure.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -74,6 +76,10 @@ public interface PostJpaRepository extends JpaRepository<PostEntity, Long> {
             @Param("postId") Long postId,
             @Param("groupId") Long groupId
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PostEntity p where p.id = :postId and p.group.id = :groupId and p.theme = FRIENDS")
+    Optional<PostEntity> findFriendPostForReaction(@Param("postId") Long postId, @Param("groupId") Long groupId);
 
     @Query("""
             select t.content

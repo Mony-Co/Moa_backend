@@ -85,6 +85,97 @@ class LocalGroupControllerApiIntegrationTest {
     }
 
     @Test
+    void savesMultipleReactionTypesAndCancelsOnlyTheSelectedType() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("함께하는 친구들", "MOAREACT"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "오늘의 기록", Instant.now()));
+        String path = "/api/v1/groups/{groupId}/posts/{postId}/reaction";
+
+        mockMvc.perform(post(path, group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.myReactionTypes[0]").value("LIKE"))
+                .andExpect(jsonPath("$.data.reactionCount").value(1));
+        entityManager.flush();
+        entityManager.clear();
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(jsonPath("$.data.posts[0].myReactionTypes[0]").value("LIKE"))
+                .andExpect(jsonPath("$.data.posts[0].reactionCount").value(1));
+
+        mockMvc.perform(post(path, group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"CHEER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.myReactionTypes[0]").value("LIKE"))
+                .andExpect(jsonPath("$.data.myReactionTypes[1]").value("CHEER"))
+                .andExpect(jsonPath("$.data.reactionCount").value(2))
+                .andExpect(jsonPath("$.data.reactionCounts.LIKE").value(1))
+                .andExpect(jsonPath("$.data.reactionCounts.CHEER").value(1));
+        mockMvc.perform(post(path, group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"CHEER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.myReactionTypes[0]").value("LIKE"))
+                .andExpect(jsonPath("$.data.myReactionTypes.length()").value(1))
+                .andExpect(jsonPath("$.data.reactionCount").value(1));
+        entityManager.flush();
+        entityManager.clear();
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(jsonPath("$.data.posts[0].myReactionTypes[0]").value("LIKE"))
+                .andExpect(jsonPath("$.data.posts[0].myReactionTypes.length()").value(1))
+                .andExpect(jsonPath("$.data.posts[0].reactionCount").value(1));
+    }
+
+    @Test
+    void rejectsReactionFromNonMemberOrForPersonalPostOrInvalidType() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("친구 그룹", "MOAREACTDENIED"));
+        PostEntity friendPost = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "공유 글", Instant.now()));
+        PostEntity personalPost = postJpaRepository.save(PostEntity.createPersonal(currentUser, "개인 글", Instant.now()));
+        String path = "/api/v1/groups/{groupId}/posts/{postId}/reaction";
+
+        mockMvc.perform(post(path, group.getId(), friendPost.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isForbidden());
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        mockMvc.perform(post(path, group.getId(), personalPost.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post(path, group.getId(), friendPost.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"UNKNOWN\"}"))
+                .andExpect(status().isBadRequest());
+        unauthenticatedMockMvc.perform(post(path, group.getId(), friendPost.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void showsReactionCountToAnotherMemberWithoutShowingMySelectionAndBlocksFormerMember() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
+        AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-reaction-user", "다른 멤버"));
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("친구 그룹", "MOAREACTMEMBER"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, otherUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, otherUser, "공유 글", Instant.now()));
+
+        mockMvc.perform(post("/api/v1/groups/{groupId}/posts/{postId}/reaction", group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"HUG\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId())
+                        .with(jwt().jwt(builder -> builder.subject(otherUser.getId().toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.posts[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.data.posts[0].myReactionTypes").isEmpty());
+
+        groupMemberJpaRepository.delete(groupMemberJpaRepository.findByGroupIdAndUserId(group.getId(), currentUserId).orElseThrow());
+        groupMemberJpaRepository.flush();
+        mockMvc.perform(post("/api/v1/groups/{groupId}/posts/{postId}/reaction", group.getId(), post.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void doesNotExposeAnotherUsersGroupsOrFeed() throws Exception {
         AppUserEntity otherUser = appUserJpaRepository.save(AppUserEntity.create("other-user", "다른 사용자"));
         FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("다른 사용자의 그룹", "MOAOTHER"));
@@ -219,6 +310,24 @@ class LocalGroupControllerApiIntegrationTest {
                 .setParameter(1, post.getId()).getSingleResult()).longValue()).isZero();
         assertThat(((Number) entityManager.createNativeQuery("select count(*) from REACTION where POST_ID = ?")
                 .setParameter(1, post.getId()).getSingleResult()).longValue()).isZero();
+    }
+
+    @Test
+    void showsLegacyReactionWithoutATypeInTheTotalCount() throws Exception {
+        AppUserEntity currentUser = appUserJpaRepository.findById(currentUserId).orElseThrow();
+        FriendGroupEntity group = friendGroupJpaRepository.save(FriendGroupEntity.create("친구 그룹", "MOALEGACYREACT"));
+        groupMemberJpaRepository.save(GroupMemberEntity.create(group, currentUser));
+        PostEntity post = postJpaRepository.save(PostEntity.createFriend(group, currentUser, "예전 공유 글", Instant.now()));
+        entityManager.flush();
+        entityManager.createNativeQuery("insert into REACTION (POST_ID, USER_ID, CREATED_AT, UPDATED_AT) values (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+                .setParameter(1, post.getId()).setParameter(2, currentUserId).executeUpdate();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/groups/{groupId}/feed", group.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.posts[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.data.posts[0].reactionCounts").isEmpty())
+                .andExpect(jsonPath("$.data.posts[0].myReactionTypes").isEmpty());
     }
 
     @Test

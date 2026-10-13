@@ -1,7 +1,10 @@
 package com.moa.backend.personalfeed.infrastructure.persistence;
 
+import com.moa.backend.group.domain.ReactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -29,6 +32,10 @@ public class ReactionEntity {
     @JoinColumn(name = "USER_ID", nullable = false)
     private AppUserEntity user;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "REACTION_TYPE", length = 20)
+    private ReactionType type;
+
     @Column(name = "CREATED_AT", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -36,6 +43,28 @@ public class ReactionEntity {
     private Instant updatedAt;
 
     protected ReactionEntity() {
+    }
+
+    private ReactionEntity(PostEntity post, AppUserEntity user, ReactionType type) {
+        this.post = post;
+        this.user = user;
+        this.type = type;
+    }
+
+    public static ReactionEntity create(PostEntity post, AppUserEntity user, ReactionType type) {
+        return new ReactionEntity(post, user, type);
+    }
+
+    public Long getPostId() {
+        return post.getId();
+    }
+
+    public Long getUserId() {
+        return user.getId();
+    }
+
+    public ReactionType getType() {
+        return type;
     }
 
     @PrePersist

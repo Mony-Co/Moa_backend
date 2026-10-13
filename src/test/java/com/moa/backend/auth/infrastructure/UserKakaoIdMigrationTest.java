@@ -18,7 +18,7 @@ class UserKakaoIdMigrationTest {
         String url = "jdbc:h2:mem:migration_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE";
         Flyway flyway = Flyway.configure().dataSource(url, "sa", "").locations("classpath:db/migration").load();
 
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
 
         try (Connection connection = DriverManager.getConnection(url, "sa", ""); Statement statement = connection.createStatement()) {
             statement.executeUpdate("INSERT INTO \"USER\" (KAKAO_ID, NICKNAME, THEME, CREATED_AT, UPDATED_AT) VALUES ('test', '첫 사용자', 'PERSONAL', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
@@ -38,7 +38,7 @@ class UserKakaoIdMigrationTest {
 
         Flyway flyway = Flyway.configure().dataSource(url, "sa", "").baselineOnMigrate(true).baselineVersion("0")
                 .locations("classpath:db/migration").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
 
         try (Connection connection = DriverManager.getConnection(url, "sa", ""); Statement statement = connection.createStatement()) {
             assertThatThrownBy(() -> statement.executeUpdate("INSERT INTO \"USER\" (KAKAO_ID) VALUES ('existing')"))
