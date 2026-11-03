@@ -15,6 +15,7 @@ public class QuestionResult {
     private final Instant createdAt;
     private final List<Recipient> recipients;
     private final int answerCount;
+    private final List<QuestionAnswerResult> answers;
 
     @Getter
     @AllArgsConstructor

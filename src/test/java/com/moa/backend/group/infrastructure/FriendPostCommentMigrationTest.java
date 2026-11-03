@@ -23,7 +23,7 @@ class FriendPostCommentMigrationTest {
         Flyway flyway = Flyway.configure().dataSource(url, "sa", "").baselineOnMigrate(true).baselineVersion("0")
                 .locations("classpath:db/migration").load();
 
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(6);
 
         try (Connection connection = DriverManager.getConnection(url, "sa", ""); Statement statement = connection.createStatement()) {
             String insertComment = "INSERT INTO COMMENT (GROUP_ID, POST_ID, USER_ID, CONTENT, CREATED_AT, UPDATED_AT) "

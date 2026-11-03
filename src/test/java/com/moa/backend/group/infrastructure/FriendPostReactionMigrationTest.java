@@ -22,7 +22,7 @@ class FriendPostReactionMigrationTest {
         Flyway flyway = Flyway.configure().dataSource(url, "sa", "").baselineOnMigrate(true).baselineVersion("0")
                 .locations("classpath:db/migration").load();
 
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(6);
 
         try (Connection connection = DriverManager.getConnection(url, "sa", ""); Statement statement = connection.createStatement()) {
             statement.executeUpdate("UPDATE REACTION SET REACTION_TYPE = 'LIKE' WHERE POST_ID = 1 AND USER_ID = 2");

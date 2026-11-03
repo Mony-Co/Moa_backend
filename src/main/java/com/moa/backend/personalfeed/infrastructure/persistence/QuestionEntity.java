@@ -67,6 +67,11 @@ public class QuestionEntity {
         recipients.add(QuestionRecipientEntity.create(this, recipient));
     }
 
+    public boolean canBeAnsweredBy(Long userId) {
+        return user.getId().equals(userId)
+                || recipients.stream().anyMatch(recipient -> recipient.getUser().getId().equals(userId));
+    }
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
